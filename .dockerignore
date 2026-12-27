@@ -1,3 +1,6 @@
 .git
 **/__pycache__
 **/*.db*
+**/.env*
+**/.vercel
+**/node_modules

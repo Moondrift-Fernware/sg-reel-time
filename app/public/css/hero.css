@@ -97,7 +97,7 @@ body[data-page]:not([data-page='home']) {
 }
 @media (min-width: 700px) {
   body[data-page]:not([data-page='home']) .scene picture img {
-    bottom: calc(230px - 40vw);
+    bottom: min(0px, 230px - 30vw);
   }
 }
 

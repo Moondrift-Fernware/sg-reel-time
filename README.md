@@ -50,7 +50,7 @@ Install [Node.js](https://nodejs.org) 22.13 or newer, then double-click `Start S
 
 ## For developers
 
-`cd app`, then `node --test`. No packages to install and no build step. Tide data runs out on 7 January 2028. `app/tools/make_tides.py` shows how it was made. To hide or rename someone on the leaderboard, run `node tools/book.mjs`.
+`cd app`, then `node --test`. No packages to install and no build step. Tide data runs out on 7 January 2028. `app/tools/make_tides.py` shows how it was made. To hide or rename someone on the leaderboard, run `node tools/book.mjs`. That only changes the home copy. For the online copy, run SQL in the Turso dashboard: `SELECT id, nickname FROM books;` then `UPDATE books SET show=0 WHERE id=3;`.
 
 | Where | What |
 | --- | --- |
@@ -61,7 +61,7 @@ Install [Node.js](https://nodejs.org) 22.13 or newer, then double-click `Start S
 | `app/public/forecast`, `book`, `ui`, `css` | The pages |
 | `art` | Source of the pictures |
 
-The pictures are 3D models. The jetty, HDB blocks, ships and tackle are [CDCAD](https://github.com/MilkmanAbi/CDCAD) recipes in `art/cad`. The otter, trees, water and fish are Blender scripts in `art/blender`. `BLENDER=/path/to/blender art/blender/render.sh` makes them all again.
+The pictures are 3D models. The jetty, HDB blocks, ships and tackle are [CDCAD](https://github.com/MilkmanAbi/CDCAD) recipes in `art/cad`. The otter, trees, water and fish are Blender scripts in `art/blender`. `BLENDER=/path/to/blender sh art/blender/render.sh` makes them all again.
 
 ## Credits
 

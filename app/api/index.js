@@ -24,6 +24,6 @@ const series = makeSeries(JSON.parse(fs.readFileSync(path.join(DATA, 'tides.json
   handler = makeHandler({ store, weather, book, hosted: true, canSave: !!url });
 
 export default async function (req, res) {
-  if (req.url.startsWith('/api/state')) await freshen();
+  if (/^\/api\/(state|trips|bites)\b/.test(req.url)) await freshen(); // each of these answers with the weather
   return handler(req, res);
 }
