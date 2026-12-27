@@ -1,0 +1,9 @@
+node_modules/
+__pycache__/
+*.db
+*.db-shm
+*.db-wal
+*key*.txt
+app/data/private/
+app/data/inbox/
+.env

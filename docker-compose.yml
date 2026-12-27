@@ -1,0 +1,15 @@
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    init: true
+    volumes: ["keep:/keep"]
+    ports: ["4180:4180"]
+  # Free temporary web address. It changes when this restarts. See it with: docker compose logs link
+  link:
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate --url http://app:4180
+    restart: unless-stopped
+    depends_on: [app]
+volumes:
+  keep:

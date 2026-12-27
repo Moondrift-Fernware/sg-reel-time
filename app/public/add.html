@@ -1,0 +1,14 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="color-scheme" content="only light"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Add old catch photos</title>
+<link rel="icon" href="icon.svg"><link rel="stylesheet" href="style.css"></head><body class="add">
+<header><div><h1>Add old catch photos</h1><p>Your past catches help test the forecast.</p></div><a href="/">Back to spots</a></header>
+<main class="one">
+<section class="card"><h2>1. Permission</h2><p>Your photos stay on this phone. We only save the date, time, spot, fish and bait you see below. You get a random number, never your name.</p>
+<p>We use these to test and improve the fishing forecast. You can delete them any time.</p>
+<label class="tick"><input type="checkbox" id="consent"><span>These are my catches, and you may use these details for the fishing forecast.</span></label></section>
+<section class="card" id="pick"><h2>2. Pick photos</h2><div class="two"><button type="button" class="primary" id="gallery">Choose photos</button><button type="button" id="files">Choose from files</button></div>
+<p>If the spot comes up blank, try "Choose from files". Some phones remove the location from gallery photos.</p>
+<input type="file" id="g" accept="image/*" multiple hidden><input type="file" id="f" multiple hidden><p id="reading" role="status"></p></section>
+<section id="cards" aria-label="Your photos"></section>
+<section class="card" id="sendbox" hidden><p>Leave anything you're not sure of blank.</p><button type="button" class="primary" id="send">Save</button></section><p id="msg" role="status"></p>
+<section class="card"><h2>Delete my records</h2><p id="codeinfo"></p><label>Delete code<input id="code" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="64"></label><button type="button" id="del">Delete all my records</button><p id="delmsg" role="status"></p></section>
+</main><datalist id="fish"></datalist><script type="module" src="add.js"></script></body></html>
