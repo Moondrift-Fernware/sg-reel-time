@@ -62,7 +62,8 @@ async function main() {
   createApp({ store, weather, records, book, finder: openFishHelper() }).listen(
     port,
     env.PHONE ? '0.0.0.0' : '127.0.0.1',
-    () => console.log(`SG Reel-Time is on http://localhost:${port}${env.PHONE ? ' and open to your Wi-Fi' : ''}`),
+    () =>
+      console.log(`SG Reel-Time is on http://localhost:${port}${env.PHONE ? ' and open to your Wi-Fi' : ''}`),
   );
   startTimers({ weather, jobs: makeForecastJobs({ store, weather, series, live }) });
 }

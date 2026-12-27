@@ -1,5 +1,5 @@
 // Trips, bites and locked forecasts, kept in one SQLite file.
-import { DatabaseSync } from 'node:sqlite';
+import { openDb, hasColumn, insertMany } from './db.js';
 import { SPOTS, SPECIES, RULES, MODEL } from '../public/config.js';
 import { label } from '../public/engine.js';
 const H = 3600e3,
@@ -9,21 +9,24 @@ const need = (ok, msg) => {
 };
 const spotOk = (id) => SPOTS.some((s) => s.id === id),
   text = (v, n) => (v == null ? null : String(v).trim().slice(0, n) || null);
+// How often a trip that caught fish was rated above one that didn't. 1 is perfect, 0.5 is a coin flip.
+function ranking(marked) {
+  const good = marked.filter((x) => x.hit),
+    bad = marked.filter((x) => !x.hit);
+  if (!good.length || !bad.length) return null;
+  let wins = 0;
+  for (const g of good) for (const b of bad) wins += g.value > b.value ? 1 : g.value === b.value ? 0.5 : 0;
+  return wins / (good.length * bad.length);
+}
+
 export function openStore(file) {
-  const db = new DatabaseSync(file);
-  db.exec(`PRAGMA journal_mode=WAL;
-    CREATE TABLE IF NOT EXISTS trips(id INTEGER PRIMARY KEY, key TEXT UNIQUE, spot TEXT, species TEXT, start INT, end INT, rods INT, catches INT, caught TEXT, water TEXT, dir TEXT, plan TEXT, who TEXT, bait TEXT, saved INT);
+  const db = openDb(file);
+  db.exec(`CREATE TABLE IF NOT EXISTS trips(id INTEGER PRIMARY KEY, key TEXT UNIQUE, spot TEXT, species TEXT, start INT, end INT, rods INT, catches INT, caught TEXT, water TEXT, dir TEXT, plan TEXT, who TEXT, bait TEXT, saved INT);
     CREATE TABLE IF NOT EXISTS bites(id INTEGER PRIMARY KEY, spot TEXT, kind TEXT, who TEXT, at INT);
     CREATE TABLE IF NOT EXISTS locks(spot TEXT, species TEXT, model TEXT, slot INT, value REAL, made INT, PRIMARY KEY(spot,species,model,slot));
     CREATE TABLE IF NOT EXISTS plans(spot TEXT, day TEXT, windows TEXT, made INT, PRIMARY KEY(spot,day));
     CREATE TABLE IF NOT EXISTS marks(key TEXT PRIMARY KEY, spot TEXT, day TEXT, inside INT, expected REAL);`);
-  if (
-    !db
-      .prepare('PRAGMA table_info(trips)')
-      .all()
-      .some((c) => c.name === 'hooks')
-  )
-    db.exec('ALTER TABLE trips ADD COLUMN hooks TEXT');
+  if (!hasColumn(db, 'trips', 'hooks')) db.exec('ALTER TABLE trips ADD COLUMN hooks TEXT');
   const trips = () => db.prepare('SELECT * FROM trips ORDER BY start').all();
   const locked = (spot, species, model, a, b) =>
     db
@@ -80,30 +83,33 @@ export function openStore(file) {
     },
     bites: (since) => db.prepare('SELECT spot,kind,who,at FROM bites WHERE at>=? ORDER BY at').all(since),
     lock(rows, now) {
-      const q = db.prepare('INSERT OR IGNORE INTO locks VALUES(?,?,?,?,?,?)');
-      db.exec('BEGIN');
-      try {
-        for (const r of rows)
-          if (Number.isFinite(r.value)) q.run(r.spot, r.species, r.model, r.slot, r.value, now);
-        db.exec('COMMIT');
-      } catch (e) {
-        db.exec('ROLLBACK');
-        throw e;
-      }
+      const good = rows.filter((r) => Number.isFinite(r.value));
+      insertMany(
+        db,
+        'locks',
+        good.map((r) => [r.spot, r.species, r.model, r.slot, r.value, now]),
+      );
     },
+    // The first plan for a day stands, and it must come before that day starts.
     savePlans(rows, now) {
-      const q = db.prepare('INSERT OR IGNORE INTO plans VALUES(?,?,?,?)');
-      for (const r of rows)
-        if (now < Date.parse(r.day + 'T00:00:00+08:00')) q.run(r.spot, r.day, JSON.stringify(r.windows), now);
-    }, // the first plan stands, and it must come before the day
+      const early = rows.filter((r) => now < Date.parse(r.day + 'T00:00:00+08:00'));
+      insertMany(
+        db,
+        'plans',
+        early.map((r) => [r.spot, r.day, JSON.stringify(r.windows), now]),
+      );
+    },
     plans: () =>
       db
         .prepare('SELECT spot,day,windows FROM plans')
         .all()
         .map((r) => ({ ...r, windows: JSON.parse(r.windows) })),
     saveMarks(rows) {
-      const q = db.prepare('INSERT OR IGNORE INTO marks VALUES(?,?,?,?,?)');
-      for (const r of rows) q.run(r.key, r.spot, r.day, r.inside, r.expected);
+      insertMany(
+        db,
+        'marks',
+        rows.map((r) => [r.key, r.spot, r.day, r.inside, r.expected]),
+      );
     },
     marks: () => db.prepare('SELECT * FROM marks').all(),
     selfCheck() {
@@ -123,44 +129,33 @@ export function openStore(file) {
     },
     // Marks each trip against what was saved before it began.
     scorecard() {
-      const all = trips(),
-        models = {},
-        labels = {
-          better: { trips: 0, success: 0 },
-          usual: { trips: 0, success: 0 },
-          worse: { trips: 0, success: 0 },
-        };
-      let marked = 0;
-      for (const model of [MODEL, 'tide']) {
-        const p = [];
-        for (const t of all) {
-          const v = locked(t.spot, t.species, model, Math.floor(t.start / SLOT) * SLOT, t.end).filter(
-            (x) => x.made <= t.start,
-          );
-          if (!v.length) continue;
-          const value = v.reduce((a, x) => a + x.value, 0) / v.length,
-            hit = t.catches > 0;
-          p.push({ value, hit });
-          if (model === MODEL) {
-            marked++;
-            const l = labels[label(value)];
-            l.trips++;
-            l.success += hit;
-          }
-        }
-        const good = p.filter((x) => x.hit),
-          bad = p.filter((x) => !x.hit);
-        let s = 0;
-        for (const g of good) for (const b of bad) s += g.value > b.value ? 1 : g.value === b.value ? 0.5 : 0;
-        models[model] = {
-          auc: good.length && bad.length ? s / (good.length * bad.length) : null,
-          trips: p.length,
-        };
+      const forecasts = db
+        .prepare(
+          `SELECT l.model, avg(l.value) value, t.catches > 0 hit
+           FROM trips t JOIN locks l ON l.spot = t.spot AND l.species = t.species
+             AND l.slot >= t.start - t.start % ${SLOT} AND l.slot < t.end AND l.made <= t.start
+           WHERE l.model IN (?, 'tide') GROUP BY t.id, l.model`,
+        )
+        .all(MODEL);
+      const labels = Object.fromEntries(
+        ['better', 'usual', 'worse'].map((k) => [k, { trips: 0, success: 0 }]),
+      );
+      const mine = forecasts.filter((f) => f.model === MODEL);
+      for (const { value, hit } of mine) {
+        const l = labels[label(value)];
+        l.trips++;
+        l.success += hit;
       }
+      const models = Object.fromEntries(
+        [MODEL, 'tide'].map((model) => {
+          const marked = forecasts.filter((f) => f.model === model);
+          return [model, { auc: ranking(marked), trips: marked.length }];
+        }),
+      );
       return {
-        trips: all.length,
-        marked,
-        ready: marked >= RULES.tripsForPercent && models[MODEL].auc != null,
+        trips: db.prepare('SELECT COUNT(*) n FROM trips').get().n,
+        marked: mine.length,
+        ready: mine.length >= RULES.tripsForPercent && models[MODEL].auc != null,
         models,
         labels,
       };

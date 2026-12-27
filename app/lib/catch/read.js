@@ -209,14 +209,12 @@ export function readPost({ title = '', text = '', posted = null }) {
   if (!sp.length) return [];
   const date = findDate(/\bdate\b\s*[:;]/i.test(text) ? text : all, posted),
     time = date ? findTime(text) : null;
-  return sp
-    .slice(0, 6)
-    .map((species) => ({
-      date,
-      time,
-      timeFrom: time ? 'written in the post' : null,
-      spot: findSpot(title, text),
-      species,
-      bait: findBait(text),
-    }));
+  return sp.slice(0, 6).map((species) => ({
+    date,
+    time,
+    timeFrom: time ? 'written in the post' : null,
+    spot: findSpot(title, text),
+    species,
+    bait: findBait(text),
+  }));
 }

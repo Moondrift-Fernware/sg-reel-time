@@ -29,10 +29,7 @@ export async function recordRoutes({ req, path, records, now }) {
       return { status: 201, body: { ...result, added: result.added } }; // added is hidden from JSON otherwise
     }
     case 'DELETE /api/posts':
-      need(
-        Array.isArray(body.ids) && body.ids.length <= 400 && body.ids.every(isPostId),
-        'Nothing to undo.',
-      );
+      need(Array.isArray(body.ids) && body.ids.length <= 400 && body.ids.every(isPostId), 'Nothing to undo.');
       return { body: { deleted: records.deleteRefs(body.ids) } };
     default:
       throw fail(404, 'Not found');

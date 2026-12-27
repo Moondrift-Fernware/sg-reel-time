@@ -1,5 +1,5 @@
 // People's own catch books. Kept in its own file, apart from the forecast's records, so nothing gets mixed. Nicknames only, no exact locations, photos seen only by their owner.
-import { DatabaseSync } from 'node:sqlite';
+import { openDb } from './db.js';
 import { randomBytes, createHash } from 'node:crypto';
 import { PLACES } from '../public/places.js';
 import { validDate, validTime } from './catch/read.js';
@@ -38,9 +38,8 @@ export function readPhoto(b64) {
   return p;
 }
 export function openBook(file) {
-  const db = new DatabaseSync(file);
-  db.exec(`PRAGMA journal_mode=WAL; PRAGMA secure_delete=ON; PRAGMA foreign_keys=ON;
-    CREATE TABLE IF NOT EXISTS books(id INTEGER PRIMARY KEY, code TEXT UNIQUE, nickname TEXT, folded TEXT UNIQUE, show INT, agreed INT);
+  const db = openDb(file, { secureDelete: true });
+  db.exec(`CREATE TABLE IF NOT EXISTS books(id INTEGER PRIMARY KEY, code TEXT UNIQUE, nickname TEXT, folded TEXT UNIQUE, show INT, agreed INT);
     CREATE TABLE IF NOT EXISTS catches(id INTEGER PRIMARY KEY, book INT REFERENCES books(id) ON DELETE CASCADE, print TEXT UNIQUE, sci TEXT, name TEXT, date TEXT, time TEXT, spot TEXT, length REAL, bait TEXT, guess TEXT, saved INT, photo BLOB);`);
   const find = (c) =>
       clean(c).length === 20 ? (db.prepare('SELECT * FROM books WHERE code=?').get(hash(c)) ?? null) : null,

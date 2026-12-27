@@ -1,19 +1,13 @@
 // The catch records file. Anglers get a random number. Who that number belongs to is stored only as a scrambled key.
-import { DatabaseSync } from 'node:sqlite';
+import { openDb, hasColumn } from '../db.js';
 import { randomInt, randomBytes, createHash } from 'node:crypto';
 export function openRecords(file) {
-  const db = new DatabaseSync(file);
-  db.exec(`PRAGMA journal_mode=WAL; PRAGMA secure_delete=ON; CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT);
+  const db = openDb(file, { secureDelete: true });
+  db.exec(`CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT);
     CREATE TABLE IF NOT EXISTS anglers(key TEXT PRIMARY KEY, number INT UNIQUE);
     CREATE TABLE IF NOT EXISTS records(id INTEGER PRIMARY KEY, source TEXT, ref TEXT UNIQUE, date TEXT, time TEXT, timeFrom TEXT, spot TEXT, species TEXT, fishGroup TEXT, bait TEXT, angler INT, permission TEXT, photo TEXT, saved INT);
     CREATE TABLE IF NOT EXISTS trips(id INTEGER PRIMARY KEY, source TEXT, ref TEXT UNIQUE, date TEXT, start TEXT, end TEXT, spot TEXT, result TEXT, species TEXT, angler INT, permission TEXT, saved INT);`);
-  if (
-    !db
-      .prepare('PRAGMA table_info(records)')
-      .all()
-      .some((c) => c.name === 'rig')
-  )
-    db.exec('ALTER TABLE records ADD COLUMN rig TEXT');
+  if (!hasColumn(db, 'records', 'rig')) db.exec('ALTER TABLE records ADD COLUMN rig TEXT');
   db.prepare('INSERT OR IGNORE INTO meta VALUES(?,?)').run('salt', randomBytes(24).toString('hex'));
   const salt = db.prepare("SELECT v FROM meta WHERE k='salt'").get().v,
     key = (p) =>
