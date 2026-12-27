@@ -65,7 +65,9 @@ Install [Node.js](https://nodejs.org) 22.13 or newer, then double-click `Start S
 | `app/public/forecast`, `book`, `ui`, `css` | The pages |
 | `art` | Source of the pictures |
 
-The pictures are 3D models. The dock, HDB blocks and tackle box are [CDCAD](https://github.com/MilkmanAbi/CDCAD) recipes in `art/cad`. The otter, the striped fish, trees, water and book fish are Blender scripts in `art/blender`. `BLENDER=/path/to/blender sh art/blender/render.sh` makes them all again.
+The moving banner is one drawing, by day and by night, in `art/banner`. Run `python build.py day night` there to cut it into parts, then copy `out` to `app/public/art/banner`. `app/public/ui/banner.js` moves them.
+
+The earlier pictures, including the striped fish still used in the app, are 3D models. The dock, HDB blocks and tackle box are [CDCAD](https://github.com/MilkmanAbi/CDCAD) recipes in `art/cad`. The otter, the striped fish, trees, water and book fish are Blender scripts in `art/blender`. `BLENDER=/path/to/blender sh art/blender/render.sh` makes them all again.
 
 The fish in the book are drawn in code, in `app/public/book/fish-art.js`: one body shape and a set of colours and markings for each of the 153 fish. The paper grain and torn edges come from `art/paper/make.py`. The sounds are made in the browser by `app/public/ui/sound.js`, so there are no sound files.
 

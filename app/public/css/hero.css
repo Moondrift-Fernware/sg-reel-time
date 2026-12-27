@@ -1,52 +1,54 @@
-/* The jetty picture, the logo over it and the page tabs. */
+/* The moving picture, the logo over it and the page tabs. */
 .hero {
+  container-type: inline-size;
   position: relative;
-  margin-bottom: 14px;
+  /* on a computer it is a framed picture, so the whole drawing shows and the forecast stays in view */
+  max-width: 720px;
+  margin: 0 auto 14px;
   background: #8edaff;
 }
-/* The picture keeps its shape and is centred, so the float can be placed on it in percent. */
+/* The drawing keeps its shape. ui/banner.js puts the parts in it. */
 .scene {
   position: relative;
   /* about three eighths of a phone screen, so the answer below is seen without scrolling */
-  --sink: -4vw;
-  height: min(80vw, 440px);
+  height: min(80cqw, 500px);
   overflow: hidden;
 }
-.scene picture {
-  display: contents;
-}
-.scene picture img {
+#stage {
   position: absolute;
-  left: 50%;
-  bottom: var(--sink);
+  left: -7cqw;
+  bottom: 0;
+  width: 108cqw;
+  aspect-ratio: 1344 / 996;
+}
+#stage :is(img, .above, .line) {
+  position: absolute;
+  display: block;
+  height: auto;
+}
+#stage .above {
+  inset: 0 0 auto;
+  overflow: hidden;
+}
+#stage .line {
+  inset: 0;
   width: 100%;
-  height: auto;
-  transform: translateX(-50%);
+  height: 100%;
 }
-.scene .float {
+.lamp {
   position: absolute;
-  left: 84.16%;
-  bottom: calc(7.9vw + var(--sink));
-  width: 5.3%;
-  height: auto;
-  translate: -50% 0;
+  left: 10.3%;
+  top: 68.8%;
+  width: 22%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #ffd98a88, #ffc65a33 45%, #0000);
+  mix-blend-mode: screen;
+  translate: -50% -50%;
+  opacity: 0;
 }
-/* The striped fish leaps out of the sea. The box ends at the water, so it hides whatever is still under. */
-.leap {
-  position: absolute;
-  left: 0;
-  bottom: calc(13vw + var(--sink));
-  width: 26vw;
-  height: 24vw;
-  overflow: hidden;
-  pointer-events: none;
-}
-.leap img {
-  position: absolute;
-  left: 32%;
-  top: 100%;
-  width: 40%;
-  height: auto;
+[data-sky='night'] .lamp {
+  opacity: 0.7;
 }
 .hero header {
   position: absolute;
@@ -73,7 +75,7 @@
 }
 .logo {
   display: block;
-  width: min(250px, 63vw);
+  width: clamp(200px, 63cqw, 300px);
   height: auto;
   overflow: visible;
   cursor: pointer;
@@ -82,52 +84,16 @@
 .logo .line {
   stroke-dasharray: 1;
 }
-@media (min-width: 700px) {
-  .scene {
-    height: 45vw;
-    max-height: 540px;
-    /* very wide screens lose some water, never the hat */
-    --sink: min(0px, 540px - 36vw);
-  }
-  .scene picture img {
-    bottom: var(--sink);
-  }
-  .scene .float {
-    left: 67.58%;
-    bottom: calc(3.75vw + var(--sink));
-    width: 2.78%;
-  }
-  .leap {
-    left: 15vw;
-    bottom: calc(6.5vw + var(--sink));
-    width: 15vw;
-    height: 13vw;
-  }
-  .hero header {
-    justify-items: end;
-    padding: 24px 4vw 0 0;
-  }
-  .logo {
-    width: min(26vw, 380px);
-  }
-}
-/* The other pages get a thinner strip with just the otter and his dock */
+/* The other pages get a thinner strip */
 body[data-page]:not([data-page='home']) {
   .scene {
-    height: min(40vw, 230px);
+    height: 40cqw;
   }
-  .scene picture img {
-    bottom: -26vw;
+  #stage {
+    bottom: -9cqw;
   }
-  .hero header,
-  .float,
-  .leap {
+  .hero header {
     display: none;
-  }
-}
-@media (min-width: 700px) {
-  body[data-page]:not([data-page='home']) .scene picture img {
-    bottom: min(0px, 230px - 34.4vw);
   }
 }
 
@@ -226,29 +192,18 @@ body[data-page] {
 
 /* The logo is cast like a line. Motion only runs when the phone allows it. */
 @media (prefers-reduced-motion: no-preference) {
-  .scene .float {
-    animation: bob 3.2s ease-in-out infinite;
+  .lamp {
+    animation: flicker 2.6s ease-in-out infinite;
   }
-  .leap img {
-    animation: leap 7s linear 2s infinite;
-  }
-  @keyframes leap {
-    0% {
-      transform: translate(-95%, 10%) rotate(-60deg);
-      animation-timing-function: cubic-bezier(0.2, 0.6, 0.5, 1);
+  @keyframes flicker {
+    35% {
+      scale: 1.07;
     }
-    8% {
-      transform: translate(0, -290%) rotate(-4deg);
-      animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.4);
+    55% {
+      scale: 0.95;
     }
-    17%,
-    100% {
-      transform: translate(95%, 25%) rotate(64deg);
-    }
-  }
-  @keyframes bob {
-    50% {
-      transform: translateY(16%) rotate(5deg);
+    75% {
+      scale: 1.04;
     }
   }
   .lt {

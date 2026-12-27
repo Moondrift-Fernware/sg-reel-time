@@ -5,6 +5,7 @@ import { drawDays, drawMonth } from './calendar.js';
 import { makeSeries, sgDay } from './engine.js';
 import { $, el } from './ui/dom.js';
 import { HOUR, clock, day } from './ui/time.js';
+import { startBanner } from './ui/banner.js';
 import { followSky } from './ui/sky.js';
 import { wakeOtter } from './ui/otter.js';
 import { live, danger, pull } from './forecast/live.js';
@@ -113,6 +114,7 @@ $('#study').textContent =
   `From ${STUDY.trips.toLocaleString('en')} shore trips in Florida, empty ones included. It isn't Singapore, so treat it as a guide.`;
 
 followSky();
+startBanner(document.querySelector('#stage'));
 wakeOtter();
 setUpTripForm(() => spotId);
 setUpFishTimes();

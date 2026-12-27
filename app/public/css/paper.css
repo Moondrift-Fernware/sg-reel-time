@@ -54,10 +54,10 @@ body {
 #otter:is(:hover, :active) {
   position: absolute;
   z-index: 2;
-  left: 32%;
-  bottom: 26%;
-  width: 34%;
-  height: 50%;
+  left: 28%;
+  bottom: 24%;
+  width: 26%;
+  height: 46%;
   padding: 0;
   border-radius: 40%;
   background: none;
@@ -102,7 +102,7 @@ body {
   position: absolute;
   z-index: 3;
   right: 12px;
-  bottom: 22px;
+  top: 12px;
   width: 44px;
   height: 44px;
   padding: 0;
@@ -126,38 +126,6 @@ body {
 #sound[aria-pressed='true'] .cross,
 #sound[aria-pressed='false'] .waves {
   display: none;
-}
-
-/* Evening and night fall over the picture */
-.scene::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0;
-  mix-blend-mode: multiply;
-  transition: opacity 1.5s;
-}
-[data-sky='night'] .scene::after {
-  opacity: 1;
-  background: linear-gradient(#3d529b, #6f8ac8 55%, #7f97d0);
-}
-[data-sky='dusk'] .scene::after {
-  opacity: 1;
-  background: linear-gradient(#ffb08a, #ffd9b0 60%, #f3c9d6);
-}
-[data-sky='dawn'] .scene::after {
-  opacity: 1;
-  background: linear-gradient(#ffd0c4, #fff0cf 60%, #e3f0ff);
-}
-[data-sky='night'] .scene::before {
-  content: '';
-  position: absolute;
-  z-index: 1;
-  inset: 0 0 70%;
-  background:
-    radial-gradient(circle, #fff 1.4px, #0000 2px) 12px 18px / 74px 58px,
-    radial-gradient(circle, #ffffffb0 1px, #0000 1.6px) 48px 44px / 92px 66px;
 }
 
 /* A wave washes over when you change page */
