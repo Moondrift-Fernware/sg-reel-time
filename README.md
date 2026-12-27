@@ -28,9 +28,19 @@ Without step 5 everything works, but people type the fish name themselves.
 
 Books and photos live in the Docker volume called `keep`. **Don't run `docker compose down -v`, it deletes them.** Whoever runs the app can open everyone's photos and logs, so tell your users.
 
-## Online hosts
+## Run it on Vercel
 
-**Vercel, Netlify and similar won't work with this version.** The app saves books and photos to files on its own disk, checks the weather in the background and runs a separate fish helper. Those hosts don't keep files between visits or leave a program running.
+Live copy: https://sg-reel-time.vercel.app
+
+From the `app` folder, run `vercel link`, then `vercel deploy --prod`. The forecast works straight away. Saving books, photos and trips needs a [Turso](https://turso.tech) database, because Vercel keeps no files: run `vercel integration add tursocloud`, check that `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` are set, and deploy again. Until then the app refuses to save instead of losing anything.
+
+Different from the home version:
+
+- There's no fish helper, so people type the fish name.
+- The old-photo and pasted-post pages are read only, because anyone could reach them.
+- Weather is fetched when someone opens the app, and there's no 24-hour rain total.
+
+## Other online hosts
 
 Pick a host that runs a Dockerfile all the time and gives you a **persistent disk** (also called a volume). Mount it at `/keep`, and make sure the `node` user can write to it. Without that disk, every restart deletes people's books. The fish helper needs about 2 GB of memory while running, and more during setup. To save money, remove its block from the `Dockerfile` and people type the fish name instead.
 
@@ -40,7 +50,18 @@ Install [Node.js](https://nodejs.org) 22.13 or newer, then double-click `Start S
 
 ## For developers
 
-`cd app`, then `node --test`. No packages to install. The app is plain JavaScript in `app/public`, with the server in `app/server.js`. Tide data runs out on 7 January 2028. `app/tools/make_tides.py` shows how it was made. To hide or rename someone on the leaderboard, run `node tools/book.mjs`.
+`cd app`, then `node --test`. No packages to install and no build step. Tide data runs out on 7 January 2028. `app/tools/make_tides.py` shows how it was made. To hide or rename someone on the leaderboard, run `node tools/book.mjs`.
+
+| Where | What |
+| --- | --- |
+| `app/server.js`, `app/api/index.js` | Start the app at home, or on Vercel |
+| `app/lib/http` | Requests: routes, files, limits |
+| `app/lib` | Databases, weather, fish helper, catch records |
+| `app/public/*.js` | Tide, forecast and calendar rules, shared by the page and the server |
+| `app/public/forecast`, `book`, `ui`, `css` | The pages |
+| `art` | Source of the pictures |
+
+The pictures are 3D models. The jetty, HDB blocks, ships and tackle are [CDCAD](https://github.com/MilkmanAbi/CDCAD) recipes in `art/cad`. The otter, trees, water and fish are Blender scripts in `art/blender`. `BLENDER=/path/to/blender art/blender/render.sh` makes them all again.
 
 ## Credits
 
