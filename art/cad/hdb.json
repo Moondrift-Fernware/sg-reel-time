@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "description": "HDB slab block seen from the park: window bays, corridor parapets, stair core, roof tanks. 100 units = 1 scene unit.",
+  "params": {"bays": 9, "floors": 13, "bw": 26, "fh": 24, "w": "=bays*bw", "h": "=floors*fh", "d": 60},
+  "profiles": {
+    "face": {"op": "rectangle", "size": ["=w", "=h"]},
+    "win": {"op": "rectangle", "size": [17, 12], "center": ["=bw/2 - w/2", "=fh/2 - h/2 + 2"]},
+    "wins": {"op": "grid", "input": "win", "counts": ["=bays", "=floors"], "step": ["=bw", "=fh"]},
+    "wall": {"op": "difference", "inputs": ["face", "wins"]},
+    "ledge": {"op": "rectangle", "size": ["=w + 6", 6], "center": [0, "=-h/2 + 3"]},
+    "ledges": {"op": "grid", "input": "ledge", "counts": [1, "=floors"], "step": [1, "=fh"]},
+    "mull": {"op": "rectangle", "size": [1.4, 12], "center": ["=bw/2 - w/2", "=fh/2 - h/2 + 2"]},
+    "mulls": {"op": "grid", "input": "mull", "counts": ["=bays", "=floors"], "step": ["=bw", "=fh"]},
+    "foot": {"op": "rectangle", "size": [7, 44], "center": ["=bw/2 - w/2", 0]},
+    "feet": {"op": "grid", "input": "foot", "counts": ["=bays", 1], "step": ["=bw", 1]}
+  },
+  "solids": {
+    "wall3": {"op": "extrude", "profile": "wall", "height": 8},
+    "back": {"op": "box", "size": ["=w", "=h", "=d - 8"]},
+    "backm": {"op": "transform", "input": "back", "translate": [0, 0, "=-(d-8)/2"]},
+    "mull3": {"op": "extrude", "profile": "mulls", "height": 4},
+    "facade_f": {"op": "union", "inputs": ["wall3", "mull3"]},
+    "facade": {"op": "transform", "input": "facade_f", "rotate": [90, 0, 0], "translate": [0, 0, "=h/2 + 22"]},
+    "glass": {"op": "transform", "input": "backm", "rotate": [90, 0, 0], "translate": [0, 0, "=h/2 + 22"]},
+    "ledge3": {"op": "extrude", "profile": "ledges", "height": 14},
+    "ledgesolid": {"op": "transform", "input": "ledge3", "rotate": [90, 0, 0], "translate": [0, 0, "=h/2 + 22"]},
+    "feet3": {"op": "extrude", "profile": "feet", "height": 40},
+    "feetsolid": {"op": "transform", "input": "feet3", "rotate": [90, 0, 0], "translate": [0, 40, 0]},
+    "core": {"op": "box", "size": [34, 74, "=h + 50"]},
+    "coresolid": {"op": "transform", "input": "core", "translate": ["=w/2 + 10", 20, "=h/2 + 25"]},
+    "tank": {"op": "box", "size": [46, 34, 20]},
+    "tank1": {"op": "transform", "input": "tank", "translate": ["=-w/4", 26, "=h + 32"]},
+    "tank2": {"op": "transform", "input": "tank", "translate": ["=w/5", 26, "=h + 32"]},
+    "roof": {"op": "box", "size": ["=w + 10", 70, 6]},
+    "roofsolid": {"op": "transform", "input": "roof", "translate": [0, 22, "=h + 24"]},
+    "trim": {"op": "union", "inputs": ["ledgesolid", "roofsolid", "feetsolid", "tank1", "tank2"]}
+  },
+  "exports": [
+    {"solid": "facade", "path": "hdb_facade.stl"},
+    {"solid": "glass", "path": "hdb_glass.stl"},
+    {"solid": "trim", "path": "hdb_trim.stl"},
+    {"solid": "coresolid", "path": "hdb_core.stl"}
+  ]
+}

@@ -1,30 +1,12 @@
 // The main screen: one spot, its next window, the tide wave, live weather and recent catches.
 import { SPOTS } from './config.js';
 import { windows, verdict, ageOf, roundTime, HEAVY_RAIN, dayPlan, pickOf, fits, outlook } from './today.js';
-const H = 3600e3,
-  MIN = 60e3,
-  NS = 'http://www.w3.org/2000/svg',
-  TZ = 'Asia/Singapore';
-const fmt = (t, o) => new Intl.DateTimeFormat('en-SG', { timeZone: TZ, ...o }).format(t),
-  dayNo = (t) => Math.floor((t + 8 * H) / 864e5);
-const clock = (t) =>
-    fmt(t, { hour: 'numeric', minute: '2-digit', hour12: true })
-      .replace(':00', '')
-      .replace(/\s/g, '')
-      .toLowerCase(),
-  near15 = (t) => clock(roundTime(t)),
+import { el, svg } from './ui/dom.js';
+import { MIN, HOUR, fmt, clock } from './ui/time.js';
+
+const dayNo = (t) => Math.floor((t + 8 * HOUR) / 864e5);
+const near15 = (t) => clock(roundTime(t)),
   span = (w) => `${near15(w.start)} to ${near15(w.end)}`;
-const el = (tag, props = {}, ...kids) => {
-  const e = Object.assign(document.createElement(tag), props);
-  e.append(...kids.filter((k) => k != null));
-  return e;
-};
-const svg = (n, a, ...k) => {
-  const e = document.createElementNS(NS, n);
-  for (const [x, y] of Object.entries(a)) e.setAttribute(x, y);
-  e.append(...k);
-  return e;
-};
 const wait = (ms) => {
   const m = Math.max(1, Math.round(ms / MIN));
   return m < 60
@@ -41,13 +23,15 @@ const when = (t, now) => {
 
 // Our fish rides the tide. Tap it and it jumps.
 function fish(x, y, tilt) {
-  const g = svg(
-      'g',
-      { class: 'fish' },
-      svg('path', { d: 'M15 0q-12-13-25 0l-9-7v14l9-7q13 13 25 0z', class: 'fbody' }),
-      svg('path', { d: 'M4-7q-4 7 0 14', class: 'fstripe' }),
-      svg('circle', { cx: 9, cy: -1.5, r: 1.7, class: 'feye' }),
-    ),
+  const picture = {
+      href: 'art/fish-fish.webp',
+      x: -21,
+      y: -17,
+      width: 42,
+      height: 34,
+      transform: 'scale(-1 1)',
+    },
+    g = svg('g', { class: 'fish' }, svg('image', picture)),
     out = svg('g', { transform: `translate(${x} ${y}) rotate(${tilt})`, class: 'rider' }, g);
   out.onclick = () => {
     g.classList.remove('jump');
@@ -60,11 +44,11 @@ function fish(x, y, tilt) {
 function wave(spot, now, series, day = null) {
   const W = 360,
     HT = 176,
-    a = day ?? (Math.floor((now - H) / (H / 2)) * H) / 2,
-    b = a + (day == null ? 25 : 24) * H,
+    a = day ?? (Math.floor((now - HOUR) / (HOUR / 2)) * HOUR) / 2,
+    b = a + (day == null ? 25 : 24) * HOUR,
     X = (t) => ((t - a) / (b - a)) * W,
     pts = [];
-  for (let t = a; t <= b; t += H / 4) {
+  for (let t = a; t <= b; t += HOUR / 4) {
     const h = series.at(spot.tide, t);
     if (h != null) pts.push({ t, h });
   }
@@ -90,17 +74,17 @@ function wave(spot, now, series, day = null) {
     },
     svg('path', { d: area(pts), class: 'sea' }),
   );
-  for (let m = Math.floor((a + 8 * H) / (24 * H)) * 24 * H - 8 * H; m < b; m += 24 * H)
+  for (let m = Math.floor((a + 8 * HOUR) / (24 * HOUR)) * 24 * HOUR - 8 * HOUR; m < b; m += 24 * HOUR)
     for (const [p, q, c] of [
       [-5, 7, 'moon'],
       [7, 19, 'sun'],
     ]) {
-      const s = Math.max(a, m + p * H),
-        e = Math.min(b, m + q * H);
+      const s = Math.max(a, m + p * HOUR),
+        e = Math.min(b, m + q * HOUR);
       if (e <= s) continue;
       if (c === 'moon')
         g.prepend(svg('rect', { x: X(s), y: 0, width: X(e) - X(s), height: floor, class: 'night' }));
-      if (e - s > 3 * H) {
+      if (e - s > 3 * HOUR) {
         const x = (X(s) + X(e)) / 2;
         g.append(
           c === 'sun'
@@ -130,11 +114,11 @@ function wave(spot, now, series, day = null) {
       ),
     );
   }
-  for (let t = Math.ceil((a + 8 * H) / (6 * H)) * 6 * H - 8 * H; t < b; t += 6 * H)
-    if (X(t) > 14 && X(t) < W - 14 && (day != null || Math.abs(X(t) - X(now)) > 26))
+  for (let t = Math.ceil((a + 8 * HOUR) / (6 * HOUR)) * 6 * HOUR - 8 * HOUR; t < b; t += 6 * HOUR)
+    if (X(t) > 14 && X(t) < W - 14 && (day != null || Math.abs(X(t) - X(now)) > 40))
       g.append(text(X(t), HT - 6, clock(t).replace('12am', 'midnight').replace('12pm', 'noon'), 'axis'));
   const n = at(now),
-    rise = at(now + H / 2).h - at(now - H / 2).h;
+    rise = at(now + HOUR / 2).h - at(now - HOUR / 2).h;
   if (day == null)
     g.append(
       svg('line', { x1: X(now), x2: X(now), y1: 14, y2: floor, class: 'nowline' }),
@@ -222,7 +206,7 @@ export function drawNow(box, id, { state, series, now, lightning, more, day = nu
     then = v.current ? v.next : windows(s, now, now + 2 * 864e5, series).filter((w) => w.start > now)[1];
   const bad = v.level === 'stop' || v.level === 'wait',
     main = v.current ?? v.next,
-    high = series.tideTurns(s.tide, now, now + 14 * H).find((x) => x.kind === 'high');
+    high = series.tideTurns(s.tide, now, now + 14 * HOUR).find((x) => x.kind === 'high');
   const big = bad
     ? v.why
     : ['go', 'unsure'].includes(v.level)

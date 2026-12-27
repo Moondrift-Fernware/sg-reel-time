@@ -4,6 +4,7 @@ import http from 'node:http';
 import { makeHandler } from '../lib/http/handler.js';
 import { makeFreshener } from '../lib/jobs/freshen.js';
 import { openStore } from '../lib/store.js';
+import { openBook } from '../lib/book.js';
 
 const weather = { get: () => ({ spots: {}, hourlyAt: null, lightning: null, errors: [] }) };
 async function serve(t, parts) {
@@ -64,4 +65,17 @@ test('old weather is fetched once per visit rush, and a stuck feed does not hang
     patience: 30,
   });
   await stuck();
+});
+
+test('without a lasting database nothing is accepted for saving, but the forecast still loads', async (t) => {
+  const store = openStore(':memory:'),
+    url = await serve(t, { hosted: true, canSave: false, store, book: openBook(':memory:') });
+  const post = (path) =>
+    fetch(url + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+  for (const path of ['/api/trips', '/api/bites', '/api/book/start', '/api/book/catches'])
+    assert.equal((await post(path)).status, 503, path);
+  const state = await (await fetch(url + '/api/state')).json();
+  assert.equal(state.canSave, false);
+  assert.equal(state.canAddRecords, false);
+  assert.equal(store.trips().length, 0);
 });

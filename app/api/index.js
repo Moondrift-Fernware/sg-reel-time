@@ -12,15 +12,16 @@ import { makeWeather } from '../lib/weather.js';
 
 const url = process.env.TURSO_DATABASE_URL,
   authToken = process.env.TURSO_AUTH_TOKEN;
-// A function's own disk is wiped without warning, so refuse to start rather than quietly lose people's books.
-if (!url) throw new Error('TURSO_DATABASE_URL is not set.');
+// A function's own disk is wiped without warning. With no database the forecast still works, but saving is refused
+// rather than quietly losing people's books.
+const where = url ? { url, authToken } : ':memory:';
 
 const series = makeSeries(JSON.parse(fs.readFileSync(path.join(DATA, 'tides.json')))),
-  store = openStore({ url, authToken }),
-  book = openBook({ url, authToken }),
+  store = openStore(where),
+  book = openBook(where),
   weather = makeWeather(),
   freshen = makeFreshener({ weather, jobs: makeForecastJobs({ store, weather, series }) }),
-  handler = makeHandler({ store, weather, book, hosted: true });
+  handler = makeHandler({ store, weather, book, hosted: true, canSave: !!url });
 
 export default async function (req, res) {
   if (req.url.startsWith('/api/state')) await freshen();

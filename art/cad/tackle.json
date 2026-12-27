@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "description": "Reel, hook, float and tackle box. 100 units = 1 scene unit.",
+  "profiles": {
+    "plate": {"op": "circle", "radius": 10},
+    "port": {"op": "circle", "radius": 1.7, "center": [6.2, 0]},
+    "ports": {"op": "array", "input": "port", "count": 8, "step": [0, 0], "rotate": 45},
+    "side": {"op": "difference", "inputs": ["plate", "ports"]},
+    "spool": {"op": "circle", "radius": 6.5},
+    "crank": {"op": "slot", "size": [15, 3], "center": [4, 0]},
+    "knob": {"op": "circle", "radius": 1.8, "center": [10, 0]},
+    "hookline": {"op": "spline", "points": [[0, 40], [0, 20], [0, 6], [-4, -5], [-14, -9], [-24, -4], [-27, 6]], "width": 4.4},
+    "barb": {"op": "polygon", "points": [[-29.4, 4], [-27.4, 15], [-17, 3], [-24.6, 6]]},
+    "eye_o": {"op": "circle", "radius": 6.5, "center": [0, 45]},
+    "eye_i": {"op": "circle", "radius": 3, "center": [0, 45]},
+    "eye": {"op": "difference", "inputs": ["eye_o", "eye_i"]},
+    "hookflat": {"op": "union", "inputs": ["hookline", "barb", "eye"]},
+    "boxo": {"op": "rectangle", "size": [44, 24], "radius": 3},
+    "lido": {"op": "rectangle", "size": [47, 27], "radius": 3.5},
+    "handle_o": {"op": "rectangle", "size": [20, 12], "radius": 4},
+    "handle_i": {"op": "rectangle", "size": [14, 7], "radius": 2.5},
+    "handle": {"op": "difference", "inputs": ["handle_o", "handle_i"]}
+  },
+  "solids": {
+    "s1": {"op": "extrude", "profile": "side", "height": 1.6},
+    "s2": {"op": "transform", "input": "s1", "translate": [0, 0, 8]},
+    "sp": {"op": "extrude", "profile": "spool", "height": 9},
+    "cr": {"op": "extrude", "profile": "crank", "height": 1.4},
+    "cr2": {"op": "transform", "input": "cr", "translate": [0, 0, 11]},
+    "kn": {"op": "extrude", "profile": "knob", "height": 5},
+    "kn2": {"op": "transform", "input": "kn", "translate": [0, 0, 11]},
+    "ax": {"op": "cylinder", "radius": 1.5, "height": 14},
+    "ax2": {"op": "transform", "input": "ax", "translate": [0, 0, 5]},
+    "reel": {"op": "union", "inputs": ["s1", "s2", "sp", "cr2", "kn2", "ax2"]},
+    "hook": {"op": "extrude", "profile": "hookflat", "height": 4},
+    "bx": {"op": "extrude", "profile": "boxo", "height": 18},
+    "ld": {"op": "extrude", "profile": "lido", "height": 6},
+    "ld2": {"op": "transform", "input": "ld", "translate": [0, 0, 18]},
+    "hd": {"op": "extrude", "profile": "handle", "height": 3},
+    "hd2": {"op": "transform", "input": "hd", "rotate": [90, 0, 0], "translate": [0, 1.5, 27]},
+    "lid": {"op": "union", "inputs": ["ld2", "hd2"]}
+  },
+  "exports": [
+    {"solid": "reel", "path": "reel.stl"},
+    {"solid": "hook", "path": "hook.stl"},
+    {"solid": "bx", "path": "box.stl"},
+    {"solid": "lid", "path": "box_lid.stl"}
+  ]
+}

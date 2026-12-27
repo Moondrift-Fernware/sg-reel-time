@@ -7,3 +7,7 @@ __pycache__/
 app/data/private/
 app/data/inbox/
 .env
+
+art/work/
+art/blender/dbg.py
+.vercel

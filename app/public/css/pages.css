@@ -1,0 +1,42 @@
+/* The plain pages: terms, old photos and pasted posts. */
+body.add {
+  padding-bottom: 40px;
+}
+body.add::before {
+  content: '';
+  display: block;
+  height: 170px;
+  background: #a9d3e4 url(../art/jetty-wide.webp) center 42% / cover;
+}
+body.add header {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 16px;
+  max-width: 640px;
+  margin: auto;
+  padding: 24px 16px 16px;
+}
+body.add header p {
+  color: var(--soft);
+}
+body.add header a {
+  flex: none;
+}
+#cards {
+  display: grid;
+  gap: 12px;
+}
+#cards p {
+  overflow-wrap: anywhere;
+}
+.photo img {
+  width: 100%;
+  max-height: 220px;
+  object-fit: contain;
+  border-radius: 10px;
+  background: var(--tint);
+}
+#msg:not(:empty) {
+  font-weight: 600;
+}

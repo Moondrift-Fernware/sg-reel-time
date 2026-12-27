@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "description": "Container ship waiting in the strait. 100 units = 1 scene unit.",
+  "profiles": {
+    "hullside": {"op": "polygon", "points": [[-150, 0], [140, 0], [168, 34], [120, 28], [-150, 28], [-158, 20]]},
+    "bridge": {"op": "polygon", "points": [[-138, 28], [-104, 28], [-104, 82], [-98, 82], [-98, 90], [-138, 90]]},
+    "funnel": {"op": "rectangle", "size": [10, 22], "center": [-128, 98]},
+    "boxa": {"op": "rectangle", "size": [18, 9], "radius": 0.6, "center": [-84, 33]},
+    "stacka": {"op": "grid", "input": "boxa", "counts": [10, 1], "step": [20, 1]},
+    "boxb": {"op": "rectangle", "size": [18, 9], "radius": 0.6, "center": [-84, 43]},
+    "stackb": {"op": "grid", "input": "boxb", "counts": [9, 1], "step": [20, 1]},
+    "boxc": {"op": "rectangle", "size": [18, 9], "radius": 0.6, "center": [-64, 53]},
+    "stackc": {"op": "grid", "input": "boxc", "counts": [6, 1], "step": [20, 1]}
+  },
+  "solids": {
+    "h": {"op": "extrude", "profile": "hullside", "height": 46},
+    "hull": {"op": "transform", "input": "h", "rotate": [90, 0, 0]},
+    "b": {"op": "extrude", "profile": "bridge", "height": 40},
+    "f": {"op": "extrude", "profile": "funnel", "height": 14},
+    "bf": {"op": "union", "inputs": ["b", "f"]},
+    "house": {"op": "transform", "input": "bf", "rotate": [90, 0, 0]},
+    "a3": {"op": "extrude", "profile": "stacka", "height": 40},
+    "b3": {"op": "extrude", "profile": "stackb", "height": 40},
+    "c3": {"op": "extrude", "profile": "stackc", "height": 40},
+    "cargo_a": {"op": "transform", "input": "a3", "rotate": [90, 0, 0]},
+    "cargo_b": {"op": "transform", "input": "b3", "rotate": [90, 0, 0]},
+    "cargo_c": {"op": "transform", "input": "c3", "rotate": [90, 0, 0]}
+  },
+  "exports": [
+    {"solid": "hull", "path": "ship_hull.stl"},
+    {"solid": "house", "path": "ship_house.stl"},
+    {"solid": "cargo_a", "path": "ship_a.stl"},
+    {"solid": "cargo_b", "path": "ship_b.stl"},
+    {"solid": "cargo_c", "path": "ship_c.stl"}
+  ]
+}

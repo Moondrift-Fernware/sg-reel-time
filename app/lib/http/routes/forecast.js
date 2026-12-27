@@ -5,7 +5,7 @@ import { learn } from '../../../public/learn.js';
 
 const HOUR = 3600e3;
 
-export function makeForecast({ store, weather, book, now }) {
+export function makeForecast({ store, weather, book, canSave, now }) {
   let learned = { count: -1, value: null };
   const learning = () => {
     const trips = store.trips();
@@ -26,7 +26,9 @@ export function makeForecast({ store, weather, book, now }) {
       .map(({ spot, kind, at, who }) => ({ spot, kind, at, who: nameFor(who) }));
   };
 
-  const state = () => ({
+  const state = (canAddRecords) => ({
+    canSave,
+    canAddRecords, // the old-photo and pasted-post pages only work on the home network
     now: now(),
     weather: weather.get(),
     near: weather.near?.(now()) ?? {},
@@ -38,11 +40,11 @@ export function makeForecast({ store, weather, book, now }) {
     bites: recentBites(),
   });
 
-  return async function forecastRoutes({ req, path }) {
-    if (req.method !== 'POST' && path === '/api/state') return { body: state() };
+  return async function forecastRoutes({ req, path, canAddRecords }) {
+    if (req.method !== 'POST' && path === '/api/state') return { body: state(canAddRecords) };
     if (req.method === 'POST' && path === '/api/trips') store.addTrip(await readJson(req), now());
     else if (req.method === 'POST' && path === '/api/bites') store.addBite(await readJson(req), now());
     else throw fail(404, 'Not found');
-    return { status: 201, body: state() };
+    return { status: 201, body: state(canAddRecords) };
   };
 }

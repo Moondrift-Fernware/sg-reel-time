@@ -1,13 +1,9 @@
 // Pick a day: a strip of the next days, and a month at a time. Shows when windows open, never which day is "best".
 import { dayPlan, pickOf, fits, monthGrid, roundTime } from './today.js';
-const D = 864e5,
-  TZ = 'Asia/Singapore',
-  fmt = (t, o) => new Intl.DateTimeFormat('en-SG', { timeZone: TZ, ...o }).format(t);
-const el = (tag, props = {}, ...kids) => {
-  const e = Object.assign(document.createElement(tag), props);
-  e.append(...kids.filter((k) => k != null));
-  return e;
-};
+import { el } from './ui/dom.js';
+import { fmt } from './ui/time.js';
+
+const D = 864e5;
 const long = (t) => fmt(t, { weekday: 'long', day: 'numeric', month: 'long' }),
   hm = (t) => {
     const h = fmt(roundTime(t), { hour: 'numeric', minute: '2-digit', hour12: true })

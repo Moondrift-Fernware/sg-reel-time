@@ -1,0 +1,473 @@
+/* The forecast page: spots, days, the tide and everything folded away below. */
+#alert {
+  width: calc(100% - 32px);
+  max-width: 608px;
+  margin: 0 auto 16px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--danger-bg);
+  color: var(--danger);
+  font-weight: 600;
+}
+
+/* Two strips you can swipe */
+#spots,
+#days {
+  position: relative;
+  display: flex;
+  gap: 8px;
+  margin: 0 -16px;
+  padding: 3px 16px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+#spots button {
+  flex: none;
+}
+#spots [aria-pressed='true'],
+.day[aria-pressed='true'],
+.free [aria-pressed='true'] {
+  background: var(--sea);
+  border-color: var(--sea);
+  color: #fff;
+}
+.day {
+  flex: none;
+  display: grid;
+  justify-items: center;
+  min-width: 58px;
+  padding: 7px 10px;
+  line-height: 1.2;
+}
+.day span {
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: var(--soft);
+}
+.day b {
+  font-size: 1.15rem;
+  font-variant-numeric: tabular-nums;
+}
+.day[aria-pressed='true'] span {
+  color: #fff;
+}
+
+/* Month */
+.mhead {
+  display: grid;
+  grid-template-columns: 48px 1fr 48px;
+  align-items: center;
+  text-align: center;
+}
+.mhead button {
+  padding: 4px;
+  font-size: 1.4rem;
+  line-height: 1;
+}
+.free {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.free.two {
+  grid-template-columns: 1fr 1fr;
+}
+.free button {
+  padding: 6px 2px;
+  font-size: 0.86rem;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+.dow {
+  text-align: center;
+  font-size: 0.78rem;
+  color: var(--soft);
+}
+.cell {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  min-height: 60px;
+  padding: 5px 0;
+  border-color: transparent;
+  font-weight: 400;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.cell span {
+  display: grid;
+  justify-items: center;
+  font-size: 0.72rem;
+  color: var(--soft);
+}
+.cell i {
+  font-style: normal;
+}
+.cell.fit {
+  background: var(--leaf);
+}
+.cell.fit span {
+  color: var(--ink);
+}
+.cell.today {
+  border-color: var(--coral);
+}
+.cell[aria-pressed='true'] {
+  border: 2px solid var(--sea);
+}
+
+/* The answer: when to go */
+#now {
+  display: grid;
+  gap: 16px;
+  padding: 20px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.status .pill {
+  font-weight: 600;
+  color: var(--sea);
+}
+.status .big {
+  margin: 2px 0;
+  font-family: var(--display);
+  font-weight: 600;
+  font-size: clamp(1.8rem, 8.4vw, 2.5rem);
+  line-height: 1.12;
+  font-variant-numeric: tabular-nums;
+  text-wrap: balance;
+}
+.status .sub,
+.then {
+  color: var(--soft);
+}
+.status.go .pill {
+  color: #3c7527;
+}
+.status:is(.stop, .wait) :is(.pill, .big) {
+  color: var(--danger);
+}
+
+/* Tide wave */
+.wave {
+  margin: 0 -20px;
+}
+.wave svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  touch-action: pan-y;
+}
+.wave text {
+  font-size: 12px;
+  fill: var(--soft);
+}
+.wave :is(.high, .strong) {
+  font-weight: 600;
+  fill: var(--ink);
+}
+.wave .night {
+  fill: #1f3d63;
+  opacity: 0.08;
+}
+.wave .sun {
+  fill: var(--sun);
+}
+.wave .moon {
+  fill: #54719c;
+}
+.wave .sea {
+  fill: var(--sea-light);
+  opacity: 0.28;
+}
+.wave .line {
+  fill: none;
+  stroke: var(--sea-light);
+  stroke-width: 2.5;
+}
+.wave .win {
+  fill: var(--sea);
+  opacity: 0.55;
+}
+.wave .winline {
+  fill: none;
+  stroke: var(--sea);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+}
+.wave .nowline {
+  stroke: var(--ink);
+  stroke-dasharray: 2 3;
+}
+.wave .touch {
+  stroke: var(--soft);
+}
+.wave .tip {
+  padding: 4px 20px 0;
+  font-size: 0.9rem;
+  color: var(--soft);
+}
+.wave .rider {
+  cursor: pointer;
+}
+
+/* Live weather */
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--line);
+}
+.pills li {
+  flex: 1 1 150px;
+  padding: 9px 12px;
+  background: var(--card);
+  font-size: 0.92rem;
+}
+.pills .bad {
+  background: var(--danger-bg);
+  color: var(--danger);
+  font-weight: 600;
+}
+.pills .dim {
+  color: var(--soft);
+}
+.pills .note {
+  background: #fbf0cd;
+}
+.recent {
+  display: grid;
+  gap: 4px;
+}
+.recent ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.recent li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+}
+.recent li:first-child {
+  border-top: 0;
+}
+.recent span {
+  color: var(--soft);
+}
+summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.why2 p {
+  margin-top: 8px;
+  color: var(--soft);
+  font-size: 0.92rem;
+}
+
+/* Folded sections. Inside them, parts are split by lines instead of more boxes. */
+.group {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.group > summary {
+  padding: 16px 18px;
+  font-family: var(--display);
+  font-size: 1.08rem;
+}
+.stack {
+  display: grid;
+  gap: 18px;
+  padding: 0 18px 18px;
+}
+.stack > * {
+  min-width: 0;
+}
+.stack .card {
+  border-radius: 0;
+  padding: 0;
+  border: 0;
+}
+.stack > * + :is(.card, section) {
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+#map {
+  height: 280px;
+  z-index: 0;
+  border-radius: 12px;
+  background: var(--tint);
+}
+.leaflet-tooltip {
+  font: 600 12px system-ui;
+}
+#list {
+  display: grid;
+  gap: 8px;
+}
+.spot {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+  width: 100%;
+  text-align: left;
+}
+.spot .t {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.spot :is(.why, .warn) {
+  grid-column: 1 / -1;
+  font-size: 0.92rem;
+}
+.spot .why {
+  color: var(--soft);
+  font-weight: 400;
+}
+#plan dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 16px;
+  margin: 10px 0;
+}
+#plan dt,
+#plan p {
+  color: var(--soft);
+}
+#plan dd {
+  margin: 0;
+  font-weight: 600;
+}
+#answer {
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+.card ul#slots {
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+#slots li {
+  display: grid;
+  grid-template-columns: 104px 1fr 80px;
+  gap: 10px;
+  align-items: center;
+  font-size: 0.95rem;
+}
+#slots.names li {
+  grid-template-columns: 104px 1fr;
+}
+#slots .bar {
+  height: 10px;
+  border-radius: 5px;
+  background: var(--tint);
+}
+#slots .bar i {
+  display: block;
+  height: 100%;
+  border-radius: 5px;
+  background: var(--sea-light);
+}
+#slots .top {
+  font-weight: 600;
+}
+#slots .top .bar i {
+  background: var(--sea);
+}
+#where ol,
+#bets ol {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+}
+:is(#where, #bets) li:not(#slots li) {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+}
+:is(#where, #bets) li .soft {
+  grid-column: 1 / -1;
+}
+.times {
+  font-weight: 600;
+  color: var(--sea);
+}
+#score {
+  display: grid;
+  gap: 10px;
+}
+.addlink {
+  padding: 6px;
+  text-align: center;
+}
+
+/* Spot sheet and trip form */
+#detail {
+  display: grid;
+  gap: 8px;
+  clear: both;
+}
+#detail h3 {
+  margin-top: 10px;
+}
+.bites {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  touch-action: pan-y;
+}
+.chart text {
+  fill: var(--soft);
+  font-size: 11px;
+}
+.chart .tip {
+  min-height: 1.5em;
+  font-size: 0.9rem;
+  color: var(--soft);
+}
+#tripform {
+  display: grid;
+  gap: 14px;
+}
+#triperr {
+  color: var(--danger);
+  font-weight: 600;
+}
+@media (max-width: 520px) {
+  .two.dates {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fish.jump {
+    animation: jump 0.8s ease-out 1;
+  }
+  @keyframes jump {
+    35% {
+      transform: translateY(-34px) rotate(-35deg);
+    }
+    70% {
+      transform: translateY(-6px) rotate(30deg);
+    }
+  }
+}
