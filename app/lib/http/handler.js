@@ -1,0 +1,54 @@
+// Turns a request into an answer. The same handler runs under node:http at home and as a function on Vercel.
+import { fail, need } from './errors.js';
+import { findFile } from './files.js';
+import { isPublic, makeLimiter } from './visitor.js';
+import { bookRoutes, isBookPath } from './routes/book.js';
+import { recordRoutes, isRecordPath } from './routes/records.js';
+import { makeForecast } from './routes/forecast.js';
+
+const HEADERS = {
+  'x-content-type-options': 'nosniff',
+  'x-robots-tag': 'noindex, nofollow, noarchive',
+  'referrer-policy': 'no-referrer',
+};
+
+function send(res, { status = 200, body, type = 'application/json', cache = 'no-cache' }) {
+  const isData = type === 'application/json' && typeof body !== 'string' && !Buffer.isBuffer(body);
+  res.writeHead(status, { ...HEADERS, 'content-type': type, 'cache-control': cache });
+  res.end(isData ? JSON.stringify(body) : body);
+}
+
+export function makeHandler({ store, weather, records, book, finder, hosted = false, now = Date.now }) {
+  const limit = makeLimiter({ hosted, now }),
+    forecastRoutes = makeForecast({ store, weather, book, now });
+
+  async function answer(req) {
+    const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    if (isRecordPath(path)) {
+      need(!isPublic(req, hosted), 'Adding or deleting catch records only works on your home Wi-Fi.', 403);
+      need(records, 'Not found', 404);
+      return recordRoutes({ req, path, records, now });
+    }
+    if (isBookPath(path)) {
+      need(book, 'Not found', 404);
+      return bookRoutes({ req, path, book, finder, limit, now });
+    }
+    if (path.startsWith('/api/')) return forecastRoutes({ req, path });
+    need(req.method !== 'POST', 'Not found', 404);
+    if (path === '/robots.txt') return { body: 'User-agent: *\nDisallow: /\n', type: 'text/plain' };
+    return findFile(path) ?? { status: 404, body: 'Not found', type: 'text/plain' };
+  }
+
+  return async function handler(req, res) {
+    try {
+      send(res, await answer(req));
+    } catch (e) {
+      const known = e instanceof URIError ? fail(404, 'Not found') : e;
+      if (!known.status) console.error(e);
+      send(res, {
+        status: known.status ?? 500,
+        body: { error: known.status ? known.message : 'Something went wrong.' },
+      });
+    }
+  };
+}
