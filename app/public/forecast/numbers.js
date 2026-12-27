@@ -1,14 +1,9 @@
 // Turns the raw measurements into words, and picks which ones to show. A missing reading stays missing.
 import { km } from '../engine.js';
-const MIN = 60e3,
-  H = 60 * MIN;
+const MIN = 60e3;
 
-export const height = (m) =>
-  m == null
-    ? null
-    : Math.abs(m) < 0.05
-      ? 'At average level'
-      : `${Math.abs(m).toFixed(1)} m ${m > 0 ? 'above' : 'below'} average`;
+export const metres = (m) =>
+  m == null ? null : `${Math.abs(m) < 0.05 ? '' : m > 0 ? '+' : '\u2212'}${Math.abs(m).toFixed(1)} m`;
 export const pace = (r) =>
   r == null
     ? null
@@ -23,16 +18,6 @@ export const flow = (v) =>
       ? 'Almost still'
       : `${Math.abs(v).toFixed(1)} km/h towards the ${v > 0 ? 'east' : 'west'}`;
 
-/** Hours from a to b that have both rain and wind. Empty if more than a few are missing. */
-export function hoursIn(hours, a, b) {
-  const out = [];
-  let all = 0;
-  for (let t = Math.ceil(a / H) * H; t < b; t += H, all++) {
-    const h = hours?.[t];
-    if (h?.rain != null && h.wind != null) out.push({ t, rain: h.rain, wind: h.wind });
-  }
-  return out.length >= all * 0.8 ? out : [];
-}
 /** How far away the closest strike of the last 30 minutes was, in km. */
 export function nearestStrike(spot, l, now) {
   if (!l || now - l.checkedAt > 20 * MIN) return null;

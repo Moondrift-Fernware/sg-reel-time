@@ -421,26 +421,6 @@
   font-size: 0.9rem;
   color: var(--soft);
 }
-.wave .tip {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 1px;
-  min-height: 100px;
-  font-variant-numeric: tabular-nums;
-}
-.wave .tip b {
-  color: var(--ink);
-}
-.pills small {
-  display: block;
-  color: var(--soft);
-  font-size: 0.8rem;
-  font-weight: 400;
-}
-.sources {
-  color: var(--soft);
-  font-size: 0.82rem;
-}
 .wave .rider {
   cursor: pointer;
 }
@@ -531,6 +511,20 @@
 summary {
   cursor: pointer;
   font-weight: 600;
+}
+.why2 dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 5px 14px;
+  margin: 10px 0 0;
+  font-size: 0.92rem;
+  font-variant-numeric: tabular-nums;
+}
+.why2 dt {
+  color: var(--soft);
+}
+.why2 dd {
+  margin: 0;
 }
 .why2 p {
   margin-top: 8px;

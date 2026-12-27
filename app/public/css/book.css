@@ -402,14 +402,10 @@
   color: #b53d26;
   rotate: -9deg;
 }
-.latin {
-  margin-top: -8px;
-  font-style: italic;
-}
 .fishpage dl {
   display: grid;
   gap: 0;
-  margin: 0;
+  margin: 10px 0 0;
 }
 .fishpage dt {
   color: var(--soft);

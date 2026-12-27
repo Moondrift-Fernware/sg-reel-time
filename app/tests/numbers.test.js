@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { height, pace, flow, hoursIn, nearestStrike, album } from '../public/forecast/numbers.js';
+import { metres, pace, flow, nearestStrike, album } from '../public/forecast/numbers.js';
 
-test('tide height is said against average sea level', () => {
-  assert.equal(height(0.84), '0.8 m above average');
-  assert.equal(height(-1.26), '1.3 m below average');
-  assert.equal(height(0.04), 'At average level');
-  assert.equal(height(null), null);
+test('tide height in metres, with its sign', () => {
+  assert.equal(metres(0.84), '+0.8 m');
+  assert.equal(metres(-1.26), '\u22121.3 m');
+  assert.equal(metres(-0.04), '0.0 m');
+  assert.equal(metres(null), null);
 });
 test('how fast the tide moves', () => {
   assert.equal(pace(0.31), 'Rising 0.3 m an hour');
@@ -19,14 +19,6 @@ test('current: east is positive', () => {
   assert.equal(flow(-3), '3.0 km/h towards the west');
   assert.equal(flow(0.1), 'Almost still');
   assert.equal(flow(null), null);
-});
-test('hourly weather only shows when nearly every hour is there', () => {
-  const H = 3600e3,
-    full = Object.fromEntries(Array.from({ length: 25 }, (_, i) => [i * H, { rain: i / 10, wind: 10 }]));
-  assert.equal(hoursIn(full, 0, 24 * H).length, 24);
-  assert.deepEqual(hoursIn({ 0: full[0] }, 0, 24 * H), []);
-  assert.deepEqual(hoursIn(undefined, 0, 24 * H), []);
-  assert.deepEqual(hoursIn({ ...full, [H]: { rain: null, wind: 5 } }, 0, 24 * H).length, 23); // a gap stays a gap
 });
 test('nearest lightning in the last half hour, or nothing if the feed is old', () => {
   const now = 1e12,

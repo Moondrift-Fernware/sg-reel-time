@@ -294,12 +294,11 @@ const drawLog = (mine) =>
   );
 export function fishInfo(f, c) {
   const often = {
-      3: 'Often logged by anglers in Singapore',
-      2: 'Sometimes logged by anglers in Singapore',
-      1: 'Rarely logged by anglers in Singapore',
+      3: 'Often logged in Singapore',
+      2: 'Sometimes logged in Singapore',
+      1: 'Rarely logged in Singapore',
     }[f.book],
-    row = (name, text, cls = '') =>
-      text ? [el('dt', { textContent: name }), el('dd', { className: cls, textContent: text })] : [],
+    row = (name, text) => (text ? [el('dt', { textContent: name }), el('dd', { textContent: text })] : []),
     photos = album(session.me?.catches ?? [], f.sci);
   session.draft = null;
   $('#snapbox').replaceChildren(
@@ -308,16 +307,18 @@ export function fishInfo(f, c) {
       { className: `fishpage${c ? ' got' : ''}` },
       photos.length ? gallerySwipe(photos, f) : el('div', { className: 'tank' }, art(f, 'bigart')),
       el('div', { className: 'named' }, el('h2', { textContent: f.name }), photos.length ? art(f) : null),
-      el('p', { className: 'soft latin', textContent: f.sci }),
+      f.care ? el('p', { className: 'warn', textContent: `${f.care}. Handle with care.` }) : null,
       el(
-        'dl',
+        'details',
         {},
-        ...row('How often', often),
-        ...row('Family', f.group),
-        ...row('Careful', f.care && `${f.care}. Handle with care.`, 'warn'),
-        ...row(
-          'First found',
-          c ? `${nice(c.date)}${place(c.spot) ? ` at ${place(c.spot)}` : ''}` : 'Not in your book yet',
+        el('summary', { textContent: 'More details' }),
+        el(
+          'dl',
+          {},
+          ...row('Scientific name', f.sci),
+          ...row('Family', f.group),
+          ...row('How often', often),
+          ...row('First found', c && `${nice(c.date)}${place(c.spot) ? ` at ${place(c.spot)}` : ''}`),
         ),
       ),
     ),
