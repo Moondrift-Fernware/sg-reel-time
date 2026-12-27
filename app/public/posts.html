@@ -1,11 +1,56 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="color-scheme" content="only light"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Add catches from social media</title>
-<link rel="icon" href="icon.svg"><link rel="stylesheet" href="style.css"></head><body class="add">
-<header><div><h1>Add catches from social media</h1><p>TikTok, Instagram, Facebook, Telegram, Reddit and more.</p></div><a href="/">Back to spots</a></header>
-<main class="one">
-<section class="card"><h2>1. Paste posts</h2><p>Paste the link, then what the post says. For several posts, start each one with its link.</p>
-<label>Posts<textarea id="text" rows="8" maxlength="60000" placeholder="https://www.tiktok.com/...&#10;Bedok Jetty this morning, landed a queenfish on soft plastic"></textarea></label>
-<button type="button" class="primary" id="read">Read posts</button><p id="readmsg" role="status"></p></section>
-<section id="cards" aria-label="Posts to check"></section>
-<section class="card" id="sendbox" hidden><p>Check each one. Leave anything the post doesn't say blank. We save these facts only, not the link, words or name.</p><button type="button" class="primary" id="send">Save</button></section><p id="msg" role="status"></p><button type="button" id="undo" hidden>Undo that save</button>
-<section class="card"><h2>2. Ask people for catches</h2><p>Copy a message and send it yourself.</p><label>Send to<select id="who"></select></label><textarea id="ask" rows="7" readonly aria-label="Message"></textarea><button type="button" id="copy">Copy message</button><p id="copymsg" role="status"></p></section>
-</main><datalist id="fishlist"></datalist><script type="module" src="posts.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="color-scheme" content="only light" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Add catches from social media</title>
+    <link rel="icon" href="icon.svg" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body class="add">
+    <header>
+      <div>
+        <h1>Add catches from social media</h1>
+        <p>TikTok, Instagram, Facebook, Telegram, Reddit and more.</p>
+      </div>
+      <a href="/">Back to spots</a>
+    </header>
+    <main class="one">
+      <section class="card">
+        <h2>1. Paste posts</h2>
+        <p>Paste the link, then what the post says. For several posts, start each one with its link.</p>
+        <label
+          >Posts<textarea
+            id="text"
+            rows="8"
+            maxlength="60000"
+            placeholder="https://www.tiktok.com/...&#10;Bedok Jetty this morning, landed a queenfish on soft plastic"
+          ></textarea>
+        </label>
+        <button type="button" class="primary" id="read">Read posts</button>
+        <p id="readmsg" role="status"></p>
+      </section>
+      <section id="cards" aria-label="Posts to check"></section>
+      <section class="card" id="sendbox" hidden>
+        <p>
+          Check each one. Leave anything the post doesn't say blank. We save these facts only, not the link,
+          words or name.
+        </p>
+        <button type="button" class="primary" id="send">Save</button>
+      </section>
+      <p id="msg" role="status"></p>
+      <button type="button" id="undo" hidden>Undo that save</button>
+      <section class="card">
+        <h2>2. Ask people for catches</h2>
+        <p>Copy a message and send it yourself.</p>
+        <label>Send to<select id="who"></select></label
+        ><textarea id="ask" rows="7" readonly aria-label="Message"></textarea
+        ><button type="button" id="copy">Copy message</button>
+        <p id="copymsg" role="status"></p>
+      </section>
+    </main>
+    <datalist id="fishlist"></datalist>
+    <script type="module" src="posts.js"></script>
+  </body>
+</html>

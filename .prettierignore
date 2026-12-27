@@ -1,0 +1,5 @@
+app/public/vendor
+app/public/fishes.json
+app/data
+app/fishid
+*.md
