@@ -5,11 +5,12 @@ import { isPublic, makeLimiter } from './visitor.js';
 import { bookRoutes, isBookPath } from './routes/book.js';
 import { recordRoutes, isRecordPath } from './routes/records.js';
 import { makeForecast } from './routes/forecast.js';
+import { makeGoogle } from '../google.js';
 
 const HEADERS = {
   'x-content-type-options': 'nosniff',
   'x-robots-tag': 'noindex, nofollow, noarchive',
-  'referrer-policy': 'no-referrer',
+  'referrer-policy': 'strict-origin-when-cross-origin',
 };
 
 const NO_SAVING = "Saving isn't switched on for this copy of the app yet.";
@@ -27,6 +28,7 @@ export function makeHandler({
   records,
   book,
   finder,
+  google = makeGoogle(),
   hosted = false,
   canSave = true,
   now = Date.now,
@@ -44,7 +46,7 @@ export function makeHandler({
     if (isBookPath(path)) {
       need(canSave, NO_SAVING, 503);
       need(book, 'Not found', 404);
-      return bookRoutes({ req, path, book, finder, limit, now });
+      return bookRoutes({ req, path, book, finder, google, limit, now });
     }
     if (path.startsWith('/api/')) {
       need(canSave || req.method !== 'POST', NO_SAVING, 503);

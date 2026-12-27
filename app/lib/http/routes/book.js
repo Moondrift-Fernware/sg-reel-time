@@ -9,7 +9,7 @@ const PHOTO_BODY = 700000;
 export const isBookPath = (p) =>
   ['/api/board', '/api/identify', '/api/book'].includes(p) || p.startsWith('/api/book/');
 
-export async function bookRoutes({ req, path, book, finder, limit, now }) {
+export async function bookRoutes({ req, path, book, finder, google, limit, now }) {
   const { method } = req,
     code = req.headers['x-book'],
     id = Number(path.split('/').at(-1));
@@ -42,8 +42,17 @@ export async function bookRoutes({ req, path, book, finder, limit, now }) {
     limit(req, 'start', 6);
     return { status: 201, body: { code: book.start(body, now()) } };
   }
+  if (route === 'POST /api/book/google') {
+    limit(req, 'google', 30);
+    const id = await google(body.credential);
+    return { body: book.google(code, id, { join: body.join, swap: body.swap === true }, now()) };
+  }
 
   open();
+  if (route === 'POST /api/book/signout') {
+    book.signOut(code);
+    return { body: { signedOut: true } };
+  }
   if (route === 'DELETE /api/book') return { body: { deleted: book.erase(code) } };
   if (route === 'POST /api/book/catches') {
     book.add(code, body, now());

@@ -18,6 +18,7 @@ export const code = () => {
       /* private browsing */
     }
   };
+session.code = code;
 export async function api(method, path, body) {
   let r;
   try {

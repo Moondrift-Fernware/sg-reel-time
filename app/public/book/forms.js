@@ -6,6 +6,8 @@ import { art, shot } from './art.js';
 import { facts, fields, fishPicker } from './fields.js';
 import { api, code, keep, load, session } from './session.js';
 import { gallery } from './pages.js';
+import { googleButton } from './google.js';
+import { joinFields } from './join.js';
 import { paint } from './router.js';
 
 export function form(d) {
@@ -62,60 +64,27 @@ export function form(d) {
     ),
   );
 }
-export function joinBox() {
-  const n = el('input', {
-      maxLength: 20,
-      required: true,
-      placeholder: 'Not your real name',
-      autocomplete: 'off',
+const joinBox = () =>
+  joinFields(
+    googleButton(() => {
+      const d = session.draft; // keep the photo they were saving
+      if (d?.url) form(d);
     }),
-    a = el('input', { type: 'checkbox', required: true }),
-    s = el('input', { type: 'checkbox' });
-  return {
-    node: el(
-      'fieldset',
-      { className: 'join' },
-      el('legend', { textContent: 'Start your book' }),
-      el('label', {}, 'Nickname', n),
-      el(
-        'label',
-        { className: 'tick' },
-        a,
-        el(
-          'span',
-          {},
-          'I agree to the ',
-          el('a', { href: '/terms', target: '_blank', textContent: 'terms and privacy notes' }),
-          '.',
-        ),
-      ),
-      el(
-        'label',
-        { className: 'tick' },
-        s,
-        el('span', { textContent: 'Show my nickname on the leaderboard.' }),
-      ),
-      el('button', {
-        type: 'button',
-        className: 'linkish',
-        textContent: 'I already have a book',
-        onclick: () => openBook(),
-      }),
-    ),
-    value: () => ({ nickname: n.value, agree: a.checked, show: s.checked }),
-  };
-}
+    el('button', {
+      type: 'button',
+      className: 'linkish',
+      textContent: 'I have a book code',
+      onclick: () => openBook(),
+    }),
+  );
+// The code is the backup way in, so it stays folded away
 export const codeCard = () =>
   el(
-    'div',
+    'details',
     { className: 'codecard' },
-    el('b', { textContent: 'Your book code' }),
+    el('summary', { textContent: 'Backup code' }),
     el('code', { textContent: code() }),
-    el('p', {
-      className: 'soft',
-      textContent:
-        "Take a screenshot. It opens your book on another phone, or if this app's link changes. Anyone with it can open your book.",
-    }),
+    el('p', { className: 'soft', textContent: 'Opens your book on another phone. Keep it to yourself.' }),
     el('button', {
       type: 'button',
       textContent: 'Copy code',
@@ -144,6 +113,10 @@ export function saved(d, fresh, isNew) {
         art(session.bySci.get(d.fish.sci)),
         el('b', { textContent: d.fish.name }),
       ),
+      fresh && !session.me.google
+        ? el('p', { className: 'soft', textContent: 'Sign in so you never lose your book.' })
+        : null,
+      fresh && !session.me.google ? googleButton(() => $('#snap').close()) : null,
       fresh ? codeCard() : null,
       el('button', {
         className: 'primary',
@@ -193,6 +166,13 @@ export function openBook() {
         },
       },
       el('h2', { textContent: 'Open my book' }),
+      googleButton(() => {
+        if (d?.url) form(d);
+        else {
+          $('#snap').close();
+          location.hash = 'book';
+        }
+      }),
       el('label', {}, 'Book code', i),
       err,
       el('button', { className: 'primary', textContent: 'Open' }),

@@ -818,3 +818,23 @@
     }
   }
 }
+
+/* Signing in */
+.google {
+  display: grid;
+  justify-items: center;
+}
+.gbtn {
+  min-height: 44px;
+  color-scheme: light;
+}
+.codecard[open] {
+  gap: 10px;
+}
+.codecard > :not(summary) {
+  margin-top: 10px;
+}
+.oldcode {
+  user-select: all;
+  overflow-wrap: anywhere;
+}

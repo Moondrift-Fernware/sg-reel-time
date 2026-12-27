@@ -40,9 +40,15 @@ export function readPhoto(b64) {
 export function openBook(file) {
   const db = openDb(file, { secureDelete: true });
   db.exec(`CREATE TABLE IF NOT EXISTS books(id INTEGER PRIMARY KEY, code TEXT UNIQUE, nickname TEXT, folded TEXT UNIQUE, show INT, agreed INT);
-    CREATE TABLE IF NOT EXISTS catches(id INTEGER PRIMARY KEY, book INT REFERENCES books(id) ON DELETE CASCADE, print TEXT UNIQUE, sci TEXT, name TEXT, date TEXT, time TEXT, spot TEXT, length REAL, bait TEXT, guess TEXT, saved INT, photo BLOB);`);
+    CREATE TABLE IF NOT EXISTS catches(id INTEGER PRIMARY KEY, book INT REFERENCES books(id) ON DELETE CASCADE, print TEXT UNIQUE, sci TEXT, name TEXT, date TEXT, time TEXT, spot TEXT, length REAL, bait TEXT, guess TEXT, saved INT, photo BLOB);
+    CREATE TABLE IF NOT EXISTS logins(google TEXT PRIMARY KEY, book INT UNIQUE REFERENCES books(id) ON DELETE CASCADE);
+    CREATE TABLE IF NOT EXISTS keys(code TEXT PRIMARY KEY, book INT REFERENCES books(id) ON DELETE CASCADE, made INT);`);
   const find = (c) =>
-      clean(c).length === 20 ? (db.prepare('SELECT * FROM books WHERE code=?').get(hash(c)) ?? null) : null,
+      clean(c).length === 20
+        ? (db
+            .prepare('SELECT * FROM books WHERE code=? OR id=(SELECT book FROM keys WHERE code=?)')
+            .get(hash(c), hash(c)) ?? null)
+        : null,
     own = (c) => {
       const b = find(c);
       stop(b, 'That book could not be opened. Check the code.', 401);
@@ -68,6 +74,7 @@ export function openBook(file) {
       b && {
         nickname: b.nickname,
         show: !!b.show,
+        google: !!db.prepare('SELECT 1 FROM logins WHERE book=?').get(b.id),
         catches: db
           .prepare(
             'SELECT id,sci,name,date,time,spot,length,bait FROM catches WHERE book=? ORDER BY date DESC, time DESC, id DESC',
@@ -84,10 +91,47 @@ export function openBook(file) {
       )
       .all(from)
       .map((x) => ({ ...x }));
+  // Each phone that signs in gets its own key, which works like the book's code
+  const keyFor = (book, now) => {
+    const code = makeCode();
+    db.prepare('INSERT INTO keys(code,book,made) VALUES(?,?,?)').run(hash(code), book, now);
+    db.prepare(
+      'DELETE FROM keys WHERE book=? AND rowid NOT IN (SELECT rowid FROM keys WHERE book=? ORDER BY made DESC, rowid DESC LIMIT 20)',
+    ).run(book, book);
+    return code;
+  };
+  const account = (id) => createHash('sha256').update(`google${id}`).digest('hex');
   return {
+    // c: the book already open on this phone, if any. id: the account number, already checked with Google.
+    google(c, id, { join, swap } = {}, now) {
+      const here = find(c),
+        theirs = db
+          .prepare('SELECT b.* FROM logins l JOIN books b ON b.id=l.book WHERE l.google=?')
+          .get(account(id)),
+        link = (book) => db.prepare('INSERT INTO logins(google,book) VALUES(?,?)').run(account(id), book);
+      if (theirs) {
+        if (here?.id === theirs.id) return { linked: true };
+        if (here && !swap) return { other: theirs.nickname };
+        return { code: keyFor(theirs.id, now) };
+      }
+      if (here) {
+        stop(
+          !db.prepare('SELECT 1 FROM logins WHERE book=?').get(here.id),
+          'This book belongs to another Google account. Sign out first.',
+          409,
+        );
+        link(here.id);
+        return { linked: true };
+      }
+      if (!join) return { fresh: true };
+      const code = this.start(join, now);
+      link(find(code).id);
+      return { code };
+    },
+    signOut: (c) => Number(db.prepare('DELETE FROM keys WHERE code=?').run(hash(c)).changes),
     mine,
     close: () => db.close(),
-    dump: () => db.prepare('SELECT * FROM books').all(),
+    dump: () => ['books', 'logins', 'keys'].flatMap((t) => db.prepare(`SELECT * FROM ${t}`).all()),
     start(o, now) {
       const n = typeof o.nickname === 'string' ? o.nickname.trim().replace(/\s+/g, ' ') : '';
       stop(
@@ -151,6 +195,7 @@ export function openBook(file) {
       const b = own(c),
         n = db.prepare('SELECT count(*) n FROM catches WHERE book=?').get(b.id).n;
       db.prepare('DELETE FROM catches WHERE book=?').run(b.id);
+      for (const t of ['logins', 'keys']) db.prepare(`DELETE FROM ${t} WHERE book=?`).run(b.id);
       db.prepare('DELETE FROM books WHERE id=?').run(b.id);
       return n;
     },

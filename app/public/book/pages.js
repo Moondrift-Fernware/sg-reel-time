@@ -4,6 +4,7 @@ import { play } from '../ui/sound.js';
 import { album } from '../forecast/numbers.js';
 import { art, photoOf, shot, urls } from './art.js';
 import { codeCard, editCatch, openBook } from './forms.js';
+import { googleButton, signOut } from './google.js';
 import { api, keep, session } from './session.js';
 import { nice, place } from './words.js';
 import { flipbook } from './flipbook.js';
@@ -467,8 +468,9 @@ export function drawMe() {
         { className: 'card' },
         el('h2', { textContent: 'Get your angler passport' }),
         el('p', {
-          textContent: 'You start a book when you save your first catch. No email or phone number needed.',
+          textContent: 'Your catches save by themselves. Sign in to see them on any phone.',
         }),
+        googleButton(),
         snapButton('Snap a fish'),
         code(),
       ),
@@ -531,6 +533,16 @@ export function drawMe() {
         s,
         el('span', { textContent: 'Show my nickname on the leaderboard' }),
       ),
+      ...(session.me.google
+        ? [
+            el('p', { textContent: 'Signed in with Google. Everything saves by itself.' }),
+            el('button', {
+              type: 'button',
+              textContent: 'Sign out',
+              onclick: () => signOut().catch((e) => (msg.textContent = e.message)),
+            }),
+          ]
+        : [el('p', { textContent: 'Sign in so you never lose your book.' }), googleButton()]),
       codeCard(),
       msg,
       del,
