@@ -5,7 +5,8 @@ import { art, shot, urls } from './art.js';
 import { codeCard, editCatch, openBook } from './forms.js';
 import { api, keep, session } from './session.js';
 import { nice, place } from './words.js';
-import { findPage, layOut } from './layout.js';
+import { flipbook } from './flipbook.js';
+import { bind, findPage, layOut, leafOf } from './layout.js';
 import { paint } from './router.js';
 
 let view = 'fish';
@@ -20,6 +21,8 @@ export const snapButton = (t) =>
   el('button', { className: 'primary', type: 'button', textContent: t, onclick: () => $('#cam').click() });
 // Where the journal is open: which chapter, and which page of it
 const open = { chapter: 0, page: 0 };
+let book = null, // the bound book on screen
+  met = false; // it starts closed, once
 let shown = null; // the newest catch the book has opened at
 const code = () =>
   el('button', {
@@ -42,6 +45,8 @@ export function drawBook() {
     chapters = layOut(session.fishes, new Set(first.keys())),
     total = chapters.reduce((s, c) => s + c.count, 0),
     got = first.size;
+  book?.close();
+  book = null;
   const newest = mine.reduce((a, c) => (c.sci && c.id > (a?.id ?? 0) ? c : a), null);
   if (newest && newest.id !== shown && total) {
     shown = newest.id;
@@ -72,7 +77,9 @@ export function drawBook() {
         ? el('div', { className: 'free two' }, tab('fish', 'Collection'), tab('log', 'My log'))
         : el('p', { textContent: 'Snap a fish and its faded picture gets coloured in.' }),
     ),
-    view === 'log' && session.me ? drawLog(mine) : drawJournal(chapters, first, mine),
+    view === 'log' && session.me
+      ? drawLog(mine)
+      : el('section', { className: 'journal', ariaLabel: 'Fish collection' }),
     el(
       'section',
       { className: 'bookfoot' },
@@ -84,22 +91,17 @@ export function drawBook() {
       }),
     ),
   );
+  const journal = box.querySelector('.journal');
+  if (journal) fillJournal(journal, chapters, first, mine);
 }
-function drawJournal(chapters, first, mine) {
-  const book = el('section', { className: 'journal', ariaLabel: 'Fish collection' });
-  const leaf = (way = '') => {
-    const { chapter, pages, count, got } = chapters[open.chapter];
-    open.page = Math.min(open.page, pages.length - 1);
-    const go = (n) => {
-      // past the last page of a chapter comes the next chapter
-      if (pages[open.page + n]) open.page += n;
-      else {
-        open.chapter = (open.chapter + n + chapters.length) % chapters.length;
-        open.page = n > 0 ? 0 : chapters[open.chapter].pages.length - 1;
-      }
-      leaf(n > 0 ? 'next' : 'back');
-    };
-    const slot = (f) => {
+let watching = null;
+function fillJournal(box, chapters, first, mine) {
+  watching?.disconnect();
+  if (!session.fishes.length)
+    return box.append(el('p', { className: 'opening', textContent: 'Opening the book\u2026' }));
+  const leaves = bind(chapters),
+    count = leaves.length - 2,
+    slot = (f) => {
       const c = first.get(f.sci),
         n = c ? mine.filter((x) => x.sci === f.sci).length : 0;
       return el(
@@ -114,89 +116,144 @@ function drawJournal(chapters, first, mine) {
         el('span', { textContent: f.name }),
         n > 1 ? el('i', { textContent: `x${n}` }) : null,
       );
-    };
-    const page = el(
+    },
+    leaf = (l, i) => {
+      if (l.cover) {
+        const c = el(
+          'div',
+          { className: `page cover ${l.cover}` },
+          el(
+            'div',
+            { className: 'plate' },
+            l.cover === 'front' ? art(session.bySci.get(chapters[0].chapter.icon)) : null,
+            el('b', { textContent: l.cover === 'front' ? 'Fish of Singapore' : 'SG Reel-Time' }),
+            l.cover === 'front'
+              ? el('span', { textContent: session.me ? `${session.me.nickname}'s book` : 'My fish book' })
+              : null,
+          ),
+        );
+        c.dataset.density = 'hard';
+        c.onclick = () => (play('flip'), book.step(l.cover === 'front' ? 1 : -1));
+        return c;
+      }
+      const { chapter, got, count } = chapters[l.chapter],
+        page = el(
+          'div',
+          { className: 'page' },
+          el(
+            'div',
+            { className: 'in' },
+            el(
+              'header',
+              {},
+              el('h3', { textContent: l.spare ? 'Fishing notes' : chapter.name }),
+              l.spare ? null : el('small', { textContent: `${got} of ${count}` }),
+            ),
+            l.spare
+              ? el('div', { className: 'ruled' })
+              : el('div', { className: 'slots' }, ...l.fishes.map(slot)),
+            el('small', { className: 'folio', textContent: i }),
+          ),
+        );
+      page.style.setProperty('--chapter', chapter.color);
+      return page;
+    },
+    tabs = chapters.map((c, i) => {
+      const b = el(
+        'button',
+        {
+          type: 'button',
+          className: 'chapter',
+          ariaLabel: c.chapter.name,
+          onclick: () => {
+            open.chapter = i;
+            open.page = 0;
+            const to = leafOf(leaves, open);
+            book.go(to);
+            if (visible(book.at()).includes(to)) show(book.at());
+          },
+        },
+        art(session.bySci.get(c.chapter.icon)),
+        el('span', { textContent: c.chapter.short }),
+      );
+      b.style.setProperty('--tab', c.chapter.color);
+      return b;
+    }),
+    strip = el('div', { className: 'chapters', role: 'group', ariaLabel: 'Chapters' }, ...tabs),
+    paper = el('div', { className: 'paper' }),
+    bound = el(
       'div',
-      { className: `sheet ${way}` },
-      el(
-        'header',
-        {},
-        el('h3', { textContent: chapter.name }),
-        el('small', { textContent: `${got} of ${count}` }),
-      ),
-      el('div', { className: 'slots' }, ...pages[open.page].map(slot)),
-      el(
-        'footer',
-        {},
-        el('button', {
-          type: 'button',
-          className: 'leaf',
-          ariaLabel: 'Page before',
-          textContent: '\u2039',
-          onclick: () => go(-1),
-        }),
-        el('span', { role: 'status', textContent: `Page ${open.page + 1} of ${pages.length}` }),
-        el('button', {
-          type: 'button',
-          className: 'leaf',
-          ariaLabel: 'Next page',
-          textContent: '\u203a',
-          onclick: () => go(1),
-        }),
-      ),
-    );
-    // swipe to turn
-    let from = null;
-    page.onpointerdown = (e) => (from = [e.clientX, e.clientY]);
-    page.onpointerup = (e) => {
-      if (!from) return;
-      const [dx, dy] = [e.clientX - from[0], e.clientY - from[1]];
-      from = null;
-      if (Math.abs(dx) < 55 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
-      play('flip');
-      go(dx < 0 ? 1 : -1);
+      { className: 'bound' },
+      el('i', { className: 'edges' }),
+      paper,
+      el('i', { className: 'ribbon' }),
+    ),
+    arrow = (n, label, sign) =>
+      el('button', {
+        type: 'button',
+        className: 'leaf',
+        ariaLabel: label,
+        textContent: sign,
+        onclick: () => book.step(n),
+      }),
+    back = arrow(-1, 'Page before', '\u2039'),
+    next = arrow(1, 'Next page', '\u203a'),
+    where = el('span', { role: 'status' }),
+    visible = (at) => (book?.wide && at > 0 && at < leaves.length - 1 ? [at, at + 1] : [at]);
+  function show(at, smooth = true) {
+    const seen = visible(at).map((n) => leaves[n]);
+    // two facing pages can belong to two chapters: keep the one that was asked for
+    const here =
+      seen.find((l) => l.fishes && l.chapter === open.chapter && l.page === open.page) ??
+      seen.find((l) => l.chapter === open.chapter && l.fishes) ??
+      seen.find((l) => l.fishes);
+    if (here) Object.assign(open, { chapter: here.chapter, page: here.page });
+    bound.classList.toggle('shut', at === 0);
+    bound.classList.toggle('done', at === leaves.length - 1);
+    back.disabled = at === 0;
+    next.disabled = at === leaves.length - 1;
+    where.textContent =
+      at === 0
+        ? 'Front cover'
+        : next.disabled
+          ? 'Back cover'
+          : `Page${book.wide ? 's' : ''} ${visible(at).join(' and ')} of ${count}`;
+    tabs.forEach((t, i) => (t.ariaPressed = String(!seen[0].cover && i === open.chapter)));
+    const t = tabs[open.chapter];
+    strip.scrollTo({
+      left: t.offsetLeft - strip.clientWidth / 2 + t.offsetWidth / 2,
+      behavior: smooth ? 'smooth' : 'instant',
+    });
+  }
+  box.replaceChildren(strip, bound, el('footer', {}, back, where, next));
+  const target = Math.max(1, leafOf(leaves, open)),
+    opens = !met && !matchMedia('(prefers-reduced-motion: reduce)').matches,
+    build = (start) => {
+      book?.close();
+      paper.replaceChildren();
+      const mineBook = flipbook(paper, leaves.map(leaf), {
+        start,
+        turned: (at) => show(at),
+        sound: () => play('flip'),
+      });
+      book = mineBook;
+      bound.classList.toggle('spread', book.wide);
+      show(book.at(), false);
+      return mineBook;
     };
-    page.onpointercancel = () => (from = null);
-    book.style.setProperty('--chapter', chapter.color);
-    const kept = book.querySelector('.chapters')?.scrollLeft ?? 0;
-    book.replaceChildren(
-      el(
-        'div',
-        { className: 'chapters', role: 'group', ariaLabel: 'Chapters' },
-        ...chapters.map((c, i) => {
-          const b = el(
-            'button',
-            {
-              type: 'button',
-              className: 'chapter',
-              ariaPressed: String(i === open.chapter),
-              ariaLabel: c.chapter.name,
-              onclick: () => {
-                const forward = i > open.chapter;
-                open.chapter = i;
-                open.page = 0;
-                leaf(forward ? 'next' : 'back');
-              },
-            },
-            art(session.bySci.get(c.chapter.icon)),
-            el('span', { textContent: c.chapter.short }),
-          );
-          b.style.setProperty('--tab', c.chapter.color);
-          return b;
-        }),
-      ),
-      page,
-    );
-    const strip = book.querySelector('.chapters');
-    strip.scrollLeft = kept;
-    const chosen = strip.querySelector('[aria-pressed=true]');
-    const middle = () => chosen.offsetLeft - strip.clientWidth / 2 + chosen.offsetWidth / 2;
-    if (way) strip.scrollTo({ left: middle(), behavior: 'smooth' });
-    else requestAnimationFrame(() => (strip.scrollLeft = middle())); // once it is on the page
-  };
-  if (session.fishes.length) leaf();
-  else book.append(el('p', { className: 'sheet', textContent: 'Opening the book\u2026' }));
-  return book;
+  const now = build(opens ? 0 : target);
+  met = true;
+  if (opens)
+    setTimeout(() => {
+      if (book === now && book.at() === 0) book.go(target);
+    }, 650);
+  let width = box.offsetWidth; // the frame's, because the paper's own width depends on the build
+  watching = new ResizeObserver(() => {
+    if (!box.offsetWidth || Math.abs(box.offsetWidth - width) < 2) return;
+    width = box.offsetWidth;
+    build(Math.max(1, leafOf(leaves, open)));
+  });
+  watching.observe(box);
 }
 const drawLog = (mine) =>
   el(

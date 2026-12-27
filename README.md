@@ -73,4 +73,4 @@ The fish in the book are drawn in code, in `app/public/book/fish-art.js`: one bo
 
 ## Credits
 
-Weather: NEA through data.gov.sg, and Open-Meteo. Map: OneMap and Leaflet. Fish names: iNaturalist. Fish helper: BioCLIP 2 by Imageomics (MIT). Photo details: exifr (MIT). Font: Fredoka (SIL Open Font License).
+Weather: NEA through data.gov.sg, and Open-Meteo. Map: OneMap and Leaflet. Fish names: iNaturalist. Fish helper: BioCLIP 2 by Imageomics (MIT). Photo details: exifr (MIT). Turning pages: StPageFlip (MIT). Font: Fredoka (SIL Open Font License).

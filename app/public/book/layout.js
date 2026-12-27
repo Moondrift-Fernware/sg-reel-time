@@ -18,3 +18,13 @@ export function findPage(chapters, sci) {
   }
   return null;
 }
+/** Every leaf of the bound book in order: front cover, the fish pages, a spare page if needed, back cover. */
+export function bind(chapters) {
+  const inside = chapters.flatMap((c, chapter) =>
+    c.pages.map((fishes, page) => ({ chapter, page, fishes, of: c.pages.length })),
+  );
+  if (inside.length % 2) inside.push({ chapter: chapters.length - 1, spare: true });
+  return [{ cover: 'front', chapter: 0 }, ...inside, { cover: 'back', chapter: chapters.length - 1 }];
+}
+export const leafOf = (leaves, { chapter, page }) =>
+  leaves.findIndex((l) => l.fishes && l.chapter === chapter && l.page === page);

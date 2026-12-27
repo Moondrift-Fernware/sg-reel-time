@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { layOut, findPage } from '../public/book/layout.js';
+import { bind, findPage, layOut, leafOf } from '../public/book/layout.js';
 import { SOUNDS, soundFor } from '../public/ui/sound.js';
 import { skyAt } from '../public/ui/sky.js';
 import { onMap, COAST } from '../public/forecast/island-map.js';
@@ -62,4 +62,17 @@ test('every spot sits inside the drawn map, close to the drawn shore', () => {
     const near = Math.min(...COAST.map(([lng, lat]) => Math.hypot(lng - s.lng, lat - s.lat)));
     assert.ok(near < 0.035, `${s.name} is ${near} degrees from the shore`);
   }
+});
+test('the book runs from cover to cover, and facing pages always pair up', () => {
+  const chapters = layOut(fishes, new Set()),
+    leaves = bind(chapters);
+  assert.equal(leaves[0].cover, 'front');
+  assert.equal(leaves.at(-1).cover, 'back');
+  assert.equal(leaves.length % 2, 0);
+  assert.deepEqual(
+    leaves.filter((l) => l.fishes).map((l) => l.fishes),
+    chapters.flatMap((c) => c.pages),
+  );
+  for (const [i] of chapters.entries())
+    assert.equal(leaves[leafOf(leaves, { chapter: i, page: 0 })].chapter, i);
 });

@@ -128,55 +128,8 @@ body {
   display: none;
 }
 
-/* A wave washes over when you change page */
-#turn {
-  position: fixed;
-  z-index: 5;
-  inset: -40px 0;
-  display: none;
-  place-items: center;
-  background:
-    url(../art/grain.webp), repeating-linear-gradient(135deg, #ffffff14 0 18px, #0000 18px 36px), var(--sea);
-  mask:
-    radial-gradient(24px 26px at 50% 40px, #000 98%, #0000) 0 0 / 60px 40px repeat-x,
-    linear-gradient(#000 0 0) 0 39px / 100% calc(100% - 78px) no-repeat,
-    radial-gradient(24px 26px at 50% 0, #000 98%, #0000) 0 100% / 60px 40px repeat-x;
-  pointer-events: none;
-}
-#turn img {
-  width: 130px;
-}
+/* The cards slide in when you change page */
 @media (prefers-reduced-motion: no-preference) {
-  #turn.go {
-    display: grid;
-    animation: wash 0.64s cubic-bezier(0.45, 0.05, 0.4, 1) both;
-  }
-  #turn.go img {
-    animation: hop 0.64s linear both;
-  }
-  @keyframes wash {
-    from {
-      transform: translateY(105%);
-    }
-    38%,
-    50% {
-      transform: none;
-    }
-    to {
-      transform: translateY(-105%);
-    }
-  }
-  @keyframes hop {
-    from {
-      transform: translate(-90px, 120px) rotate(-50deg);
-    }
-    45% {
-      transform: translate(0, -16px);
-    }
-    to {
-      transform: translate(90px, 120px) rotate(50deg);
-    }
-  }
   .arriving main:not([hidden]) > * {
     animation: arrive 0.42s cubic-bezier(0.3, 1.5, 0.5, 1) both;
   }
