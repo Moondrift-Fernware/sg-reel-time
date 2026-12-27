@@ -26,6 +26,12 @@ Without step 5 everything works, but people type the fish name themselves.
 
 Books and photos live in the Docker volume called `keep`. **Don't run `docker compose down -v`, it deletes them.** Whoever runs the app can open everyone's photos and logs, so tell your users.
 
+## Online hosts
+
+**Vercel, Netlify and similar won't work with this version.** The app saves books and photos to files on its own disk, checks the weather in the background and runs a separate fish helper. Those hosts don't keep files between visits or leave a program running.
+
+Pick a host that runs a Dockerfile all the time and gives you a **persistent disk** (also called a volume). Mount it at `/keep`, and make sure the `node` user can write to it. Without that disk, every restart deletes people's books. The fish helper needs about 2 GB of memory while running, and more during setup. To save money, remove its block from the `Dockerfile` and people type the fish name instead.
+
 ## Run it on a Windows PC
 
 Install [Node.js](https://nodejs.org) 22.13 or newer, then double-click `Start SG Reel-Time.bat`.
