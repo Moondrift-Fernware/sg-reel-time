@@ -5,6 +5,7 @@ import { album } from '../forecast/numbers.js';
 import { art, photoOf, shot, urls } from './art.js';
 import { codeCard, editCatch, openBook } from './forms.js';
 import { googleButton, signOut } from './google.js';
+import { tour } from '../ui/tour.js';
 import { api, keep, session } from './session.js';
 import { nice, place } from './words.js';
 import { flipbook } from './flipbook.js';
@@ -459,6 +460,7 @@ export function drawMe() {
       el('p', {
         textContent: 'A free hobby project for people who fish in Singapore. No ads, nothing for sale.',
       }),
+      el('button', { type: 'button', textContent: 'How it works', onclick: () => tour() }),
       el('a', { href: '/terms', textContent: 'Terms and privacy' }),
     );
   if (!session.me)

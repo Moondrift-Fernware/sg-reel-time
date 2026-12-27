@@ -1,6 +1,7 @@
 // Snap a fish, keep a book.
 import { $, el } from './ui/dom.js';
 import { turn } from './ui/turn.js';
+import { firstVisit } from './ui/tour.js';
 import { setSound, soundOn } from './ui/sound.js';
 import { snap } from './book/capture.js';
 import { paint } from './book/router.js';
@@ -38,3 +39,4 @@ session.bySci = new Map(session.fishes.map((f) => [f.sci, f]));
 $('#allfish').append(...session.fishes.map((f) => el('option', { value: f.name, label: f.sci })));
 await load().catch(() => {});
 paint();
+firstVisit();
