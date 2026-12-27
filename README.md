@@ -2,6 +2,8 @@
 
 A free hobby app for people who fish in Singapore. No ads, nothing for sale. Not linked to any agency, club or other fishing app.
 
+![The moving logo](logo.gif)
+
 ![The main screen](screenshot.png)
 
 - **Forecast:** the next high tide window at each spot, with live wind, rain and lightning.
