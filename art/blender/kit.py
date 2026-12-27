@@ -151,7 +151,7 @@ def camera(loc, target, lens):
     return ob
 
 
-def render(path, w, h, samples=64, transparent=False):
+def render(path, w, h, samples=64, transparent=False, exposure=-0.25):
     s = bpy.context.scene
     s.render.engine = "BLENDER_EEVEE"
     s.eevee.taa_render_samples = samples
@@ -161,6 +161,6 @@ def render(path, w, h, samples=64, transparent=False):
     s.render.image_settings.file_format = "PNG"
     s.render.image_settings.color_mode = "RGBA" if transparent else "RGB"
     s.view_settings.view_transform = "Standard"
-    s.view_settings.exposure = -0.25
+    s.view_settings.exposure = exposure
     s.render.filepath = os.path.join(OUT, path)
     bpy.ops.render.render(write_still=True)

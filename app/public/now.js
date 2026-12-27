@@ -24,12 +24,11 @@ const when = (t, now) => {
 // Our fish rides the tide. Tap it and it jumps.
 function fish(x, y, tilt) {
   const picture = {
-      href: 'art/fish-fish.webp',
-      x: -21,
+      href: 'art/fishy.webp',
+      x: -25,
       y: -17,
-      width: 42,
+      width: 50,
       height: 34,
-      transform: 'scale(-1 1)',
     },
     g = svg('g', { class: 'fish' }, svg('image', picture)),
     out = svg('g', { transform: `translate(${x} ${y}) rotate(${tilt})`, class: 'rider' }, g);

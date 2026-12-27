@@ -31,7 +31,7 @@
 }
 /* Fish you haven't caught yet stay in the shade */
 .page:not(.got) {
-  background: none;
+  background: #eef9ff;
   color: var(--soft);
 }
 .page:not(.got) .art {
@@ -39,8 +39,8 @@
   opacity: 0.5;
 }
 .page.got {
-  background: #fbf0cd;
-  border-color: var(--sun);
+  background: var(--note);
+  box-shadow: 0 4px 0 #f0cd62;
   font-weight: 600;
 }
 .page i {
@@ -115,7 +115,7 @@
   text-align: right;
 }
 .ranks .you {
-  background: #eef6e4;
+  background: var(--note);
 }
 
 /* Catch form */
@@ -168,7 +168,7 @@
 }
 .guesses [aria-pressed='true'] {
   background: var(--leaf);
-  border-color: #7ba64e;
+  box-shadow: 0 4px 0 #7cc65f;
 }
 .care {
   padding: 8px 12px;
@@ -197,7 +197,7 @@
 .codecard {
   padding: 14px;
   border-radius: 12px;
-  background: #fbf0cd;
+  background: var(--note);
   text-align: left;
 }
 .codecard code {
@@ -251,7 +251,7 @@
   object-fit: cover;
   border: 6px solid #fff;
   border-radius: 10px;
-  box-shadow: 0 6px 24px #23343b2e;
+  box-shadow: 0 6px 24px #46331f2e;
 }
 .landed > i {
   position: absolute;

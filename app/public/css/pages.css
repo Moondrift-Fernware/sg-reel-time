@@ -6,7 +6,7 @@ body.add::before {
   content: '';
   display: block;
   height: 170px;
-  background: #a9d3e4 url(../art/jetty-wide.webp) center 42% / cover;
+  background: #8edaff url(../art/jetty-wide.webp) center 33% / cover;
 }
 body.add header {
   display: flex;

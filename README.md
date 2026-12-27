@@ -65,7 +65,7 @@ Install [Node.js](https://nodejs.org) 22.13 or newer, then double-click `Start S
 | `app/public/forecast`, `book`, `ui`, `css` | The pages |
 | `art` | Source of the pictures |
 
-The pictures are 3D models. The jetty, HDB blocks, ships and tackle are [CDCAD](https://github.com/MilkmanAbi/CDCAD) recipes in `art/cad`. The otter, trees, water and fish are Blender scripts in `art/blender`. `BLENDER=/path/to/blender sh art/blender/render.sh` makes them all again.
+The pictures are 3D models. The dock, HDB blocks and tackle box are [CDCAD](https://github.com/MilkmanAbi/CDCAD) recipes in `art/cad`. The otter, the striped fish, trees, water and book fish are Blender scripts in `art/blender`. `BLENDER=/path/to/blender sh art/blender/render.sh` makes them all again.
 
 ## Credits
 

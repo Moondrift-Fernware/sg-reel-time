@@ -1,4 +1,4 @@
-/* Colours, type and the pieces every page shares. The palette is taken from the jetty picture. */
+/* Colours, type and the pieces every page shares. The palette is the sky, sea, straw hat and fish in the jetty picture. */
 @font-face {
   font-family: Fredoka;
   src: url(../fonts/fredoka.woff2) format('woff2');
@@ -7,23 +7,26 @@
 }
 :root {
   color-scheme: only light;
-  --paper: #f6eddc;
-  --card: #fffcf5;
-  --tint: #e8f1ef;
-  --line: #e3d8c3;
-  --ink: #23343b;
-  --soft: #58676b;
-  --sea: #0d6a86;
-  --sea-light: #59aebf;
-  --coral: #cf4a33;
-  --sun: #f3c04b;
-  --leaf: #cfe5b3;
-  --danger: #a82a1c;
-  --danger-bg: #fbe0d8;
+  --paper: #d2f0ff;
+  --card: #fffef8;
+  --tint: #e2f5ff;
+  --line: #bfe4f7;
+  --ink: #46331f;
+  --soft: #6d5a45;
+  --sea: #0b76b8;
+  --sea-light: #4dbdf0;
+  --coral: #f2593c;
+  --sun: #ffd84d;
+  --leaf: #b5ec9b;
+  --danger: #b3261e;
+  --danger-bg: #ffe1da;
+  --note: #ffefb0;
+  --edge: #0a5688;
+  --drop: #9bd6f2;
   --better: var(--sea);
   --worse: #d9702a;
   --display: Fredoka, ui-rounded, system-ui, sans-serif;
-  --radius: 16px;
+  --radius: 24px;
 }
 * {
   box-sizing: border-box;
@@ -35,10 +38,7 @@ body {
   margin: 0;
   background: var(--paper);
   color: var(--ink);
-  font:
-    16px/1.5 system-ui,
-    'Segoe UI',
-    sans-serif;
+  font: 16px/1.5 var(--display);
 }
 h1,
 h2,
@@ -100,26 +100,34 @@ textarea {
 }
 button {
   cursor: pointer;
+  border: 0;
+  border-radius: 16px;
+  background: var(--tint);
   font-weight: 600;
-  transition: background 0.12s;
+  box-shadow: 0 4px 0 var(--drop);
+}
+button:active:not(:disabled) {
+  translate: 0 3px;
+  box-shadow: 0 1px 0 var(--drop);
 }
 button:hover:not(:disabled) {
-  background: var(--tint);
+  background: #d2eefd;
 }
 button:disabled {
+  box-shadow: none;
   opacity: 0.45;
   cursor: default;
 }
 button.primary {
   background: var(--sea);
-  border-color: var(--sea);
   color: #fff;
+  box-shadow: 0 4px 0 var(--edge);
 }
 button.primary:hover:not(:disabled) {
-  background: #0a5870;
+  background: #0a69a4;
 }
 button.linkish {
-  border: 0;
+  box-shadow: none;
   background: none;
   text-decoration: underline;
 }
@@ -195,8 +203,8 @@ main > * {
   gap: 12px;
   padding: 18px;
   background: var(--card);
-  border: 1px solid var(--line);
   border-radius: var(--radius);
+  box-shadow: 0 5px 0 var(--drop);
 }
 .card ul {
   display: grid;
@@ -221,12 +229,12 @@ dialog {
   padding: 20px;
   overflow: auto;
   border: 0;
-  border-radius: 20px;
+  border-radius: 26px;
   background: var(--card);
   color: var(--ink);
 }
 dialog::backdrop {
-  background: #0d2a35b3;
+  background: #083a5cb3;
 }
 .x {
   float: right;

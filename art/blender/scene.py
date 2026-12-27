@@ -1,4 +1,4 @@
-"""Bedok Jetty in the morning. blender -b --gpu-backend vulkan -P scene.py -- [phone|wide|float] [quick]"""
+"""The jetty scene, built like a toy set. blender -b --gpu-backend vulkan -P scene.py -- phone|wide|float|fishy [quick]"""
 import math
 import os
 import random
@@ -6,14 +6,15 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy
-import otter
-from mathutils import Vector
+from bpy_extras.object_utils import world_to_camera_view
 from kit import ball, camera, copy, lathe, link, material, mesh, part, render, reset, srgb, sun, tube
+from mascots import fishy, merge, otter, vinyl
+from mathutils import Vector
 
 ARGS = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else ["phone", "quick"]
 WHAT, QUICK = ARGS[0], "quick" in ARGS
-SEA = -1.15
-FLOAT = (1.85, -1.55, SEA)
+SEA = -1.0
+FLOAT = (2.62, -0.9, SEA)
 rnd = random.Random(7)
 reset()
 
@@ -23,333 +24,208 @@ def sky():
     bpy.context.scene.world = w
     w.use_nodes = True
     nt = w.node_tree
-    bg = nt.nodes["Background"]
     co, sep, ramp = (nt.nodes.new("ShaderNode" + n) for n in ("TexCoord", "SeparateXYZ", "ValToRGB"))
-    stops = [(0.0, "#fbe3bd"), (0.06, "#f7dcc0"), (0.16, "#c4e3ea"), (0.36, "#7cc3e6"), (1.0, "#3f93d0")]
-    el = ramp.color_ramp.elements
-    el[0].position, el[0].color = stops[0][0], srgb(stops[0][1])
-    el[1].position, el[1].color = stops[-1][0], srgb(stops[-1][1])
-    for p, c in stops[1:-1]:
-        e = el.new(p)
-        e.color = srgb(c)
+    a, b = ramp.color_ramp.elements
+    a.position, a.color, b.position, b.color = 0.02, srgb("#d3f3ff"), 0.36, srgb("#6fd0ff")
     nt.links.new(co.outputs["Generated"], sep.inputs[0])
     nt.links.new(sep.outputs["Z"], ramp.inputs["Fac"])
-    nt.links.new(ramp.outputs["Color"], bg.inputs["Color"])
-    bg.inputs["Strength"].default_value = 1.15
-
-
-def sea():
-    m = material("sea", "#1c8fae", 0.07)
-    nt = m.node_tree
-    p = nt.nodes["Principled BSDF"]
-    co = nt.nodes.new("ShaderNodeTexCoord")
-    heights = []
-    for scale, stretch in ((1.1, (0.7, 1.7, 1)), (4.5, (0.7, 1.6, 1))):
-        mp, n = nt.nodes.new("ShaderNodeMapping"), nt.nodes.new("ShaderNodeTexNoise")
-        mp.inputs["Scale"].default_value = stretch
-        n.inputs["Scale"].default_value, n.inputs["Detail"].default_value = scale, 4
-        nt.links.new(co.outputs["Object"], mp.inputs["Vector"])
-        nt.links.new(mp.outputs["Vector"], n.inputs["Vector"])
-        heights.append(n)
-    last = None
-    for n, dist in zip(heights, (0.22, 0.035)):
-        b = nt.nodes.new("ShaderNodeBump")
-        b.inputs["Strength"].default_value, b.inputs["Distance"].default_value = 0.55, dist
-        nt.links.new(n.outputs["Fac"], b.inputs["Height"])
-        if last:
-            nt.links.new(last.outputs["Normal"], b.inputs["Normal"])
-        last = b
-    nt.links.new(last.outputs["Normal"], p.inputs["Normal"])
-    # clear green water near the beach, deeper blue towards us
-    sep, ramp = nt.nodes.new("ShaderNodeSeparateXYZ"), nt.nodes.new("ShaderNodeValToRGB")
-    mr = nt.nodes.new("ShaderNodeMapRange")
-    mr.inputs["From Min"].default_value, mr.inputs["From Max"].default_value = -8, 18
-    nt.links.new(co.outputs["Object"], sep.inputs[0])
-    nt.links.new(sep.outputs["Y"], mr.inputs["Value"])
-    nt.links.new(mr.outputs[0], ramp.inputs["Fac"])
-    e = ramp.color_ramp.elements
-    e[0].color, e[1].color = srgb("#0f6f97"), srgb("#5cc7bd")
-    nt.links.new(ramp.outputs["Color"], p.inputs["Base Color"])
-    mesh("sea", [(-400, -20, SEA), (400, -20, SEA), (400, 700, SEA), (-400, 700, SEA)], [(0, 1, 2, 3)], m)
+    nt.links.new(ramp.outputs["Color"], nt.nodes["Background"].inputs["Color"])
 
 
 def shore_y(x):
-    """Where the beach meets the water. It curves away to open sea on the right."""
-    return 15 + 0.9 * math.sin(x * 0.22) + max(0, x - 5) ** 1.7 * 0.55
+    return 4.6 + 0.5 * math.sin(x * 0.55 + 0.6) + 0.2 * math.sin(x * 1.3)
+
+
+def sea():
+    m = material("sea", "#2fb4f3", 0.12, coat=0.3)
+    nt = m.node_tree
+    p = nt.nodes["Principled BSDF"]
+    co, mp, n, b = (nt.nodes.new("ShaderNode" + k) for k in ("TexCoord", "Mapping", "TexNoise", "Bump"))
+    mp.inputs["Scale"].default_value = (0.5, 1.5, 1)
+    n.inputs["Scale"].default_value, n.inputs["Detail"].default_value = 0.9, 1
+    b.inputs["Strength"].default_value, b.inputs["Distance"].default_value = 0.5, 0.22
+    nt.links.new(co.outputs["Object"], mp.inputs["Vector"])
+    nt.links.new(mp.outputs["Vector"], n.inputs["Vector"])
+    nt.links.new(n.outputs["Fac"], b.inputs["Height"])
+    nt.links.new(b.outputs["Normal"], p.inputs["Normal"])
+    # turquoise by the beach, deeper blue towards us
+    sep, mr, mix = (nt.nodes.new("ShaderNode" + k) for k in ("SeparateXYZ", "MapRange", "Mix"))
+    mix.data_type = "RGBA"
+    mix.inputs["A"].default_value, mix.inputs["B"].default_value = srgb("#169be6"), srgb("#5fdcf2")
+    mr.inputs["From Min"].default_value, mr.inputs["From Max"].default_value = -2, 5
+    nt.links.new(co.outputs["Object"], sep.inputs[0])
+    nt.links.new(sep.outputs["Y"], mr.inputs["Value"])
+    nt.links.new(mr.outputs[0], mix.inputs["Factor"])
+    nt.links.new(mix.outputs["Result"], p.inputs["Base Color"])
+    mesh("sea", [(-60, -14, SEA), (60, -14, SEA), (60, 60, SEA), (-60, 60, SEA)], [(0, 1, 2, 3)], m)
+    foam = vinyl("foam", "#ffffff", 0.5, 0)
+    tube("foam", [(i * 0.7 - 16, shore_y(i * 0.7 - 16) - 0.12, SEA) for i in range(48)], 0.13, foam, res=6)
+    # the little curls he drew on the water
+    curl = vinyl("curl", "#c4f0ff", 0.4, 0.2)
+    for x, y in ((-2.3, 0.6), (-1.35, -2.4), (3.3, 1.9), (0.9, -3.1), (-5.2, 1.5), (-4.2, -1.9), (5.4, -0.6), (4.4, 2.6), (-7.2, 0), (-6.6, 3), (7.2, 1.6)):
+        tube("curl", [(x - 0.42, y, SEA), (x - 0.21, y, SEA + 0.09), (x, y, SEA), (x + 0.21, y, SEA + 0.09), (x + 0.42, y, SEA)], 0.032, curl)
 
 
 def land():
-    nx, ny, vs, fs = 160, 26, [], []
-    for j in range(ny):
-        for i in range(nx):
-            x, t = -70 + i * 0.62, j / (ny - 1)
-            d = t * t * 45
-            z = SEA - 0.12 + min(1.15, d * 0.17) + 0.05 * math.sin(x * 1.3 + d) * min(1, d)
-            vs.append((x, shore_y(x) + d, z))
-    for j in range(ny - 1):
-        for i in range(nx - 1):
-            a = j * nx + i
-            fs.append((a, a + 1, a + nx + 1, a + nx))
-    ob = mesh("land", vs, fs, material("sand", "#ecd2a0", 0.95, noise="#dcbc85", bump=0.5, scale=3), True)
-    ob.data.materials.append(material("grass", "#6fa548", 0.95, noise="#8cbc57", bump=0.8, scale=5))
-    for f in ob.data.polygons:
-        f.material_index = 1 if f.index // (nx - 1) >= 9 else 0
-    foam = material("foam", "#ffffff", 0.5)
-    for k, w in ((0.1, 0.05), (-0.5, 0.025)):
-        tube("foam", [(x, shore_y(x) - k + 0.12 * math.sin(x * 2.1 + k * 9), SEA + 0.02) for x in [i * 0.9 - 30 for i in range(52)]], w, foam, res=4)
+    """A rounded sand bank with soft hills behind it."""
+    nx, vs, fs = 200, [], []
+    rows = [(0, -0.3), (0.02, 0.06), (0.12, 0.17), (0.35, 0.25), (1.2, 0.33), (6, 0.5), (30, 0.6)]
+    for d, z in rows:
+        vs += [(-22 + i * 0.22, shore_y(-22 + i * 0.22) + d, SEA + z) for i in range(nx)]
+    fs = [(j * nx + i, j * nx + i + 1, (j + 1) * nx + i + 1, (j + 1) * nx + i) for j in range(len(rows) - 1) for i in range(nx - 1)]
+    mesh("sand", vs, fs, material("sand", "#ffd98a", 0.85, noise="#ffcf78", scale=1.5), True)
+    front, back = vinyl("hill", "#63c94f", 0.75, 0), vinyl("hillback", "#9be27d", 0.8, 0)
+    for x, y, w, h, m in HILLS:
+        ball("hill", (x, y, SEA), (w, 2.6 if m else 3.5, h), back if m else front, seg=96)
 
 
-def leaf_cloud(name, blobs, count, size, mats, seed):
-    """A tree crown made of real little leaves on the surface of a few blobs."""
-    r, vs, fs, slot = random.Random(seed), [], [], []
-    weight = [b[3] ** 2 for b in blobs]
-    for _ in range(count):
-        x, y, z, rad, flat = r.choices(blobs, weight)[0]
-        t, u = r.uniform(0, 2 * math.pi), r.uniform(-0.55, 1)
-        c, k = math.sqrt(1 - u * u), rad * r.uniform(0.8, 1.05)
-        p = (x + k * c * math.cos(t), y + k * c * math.sin(t), z + k * u * flat)
-        a, b, s = r.uniform(0, 6.28), r.uniform(-0.9, 0.9), size * r.uniform(0.6, 1.3)
-        ux, uy, uz = math.cos(a) * math.cos(b), math.sin(a) * math.cos(b), math.sin(b)
-        wx, wy, wz = -math.sin(a) * 0.5, math.cos(a) * 0.5, r.uniform(-0.3, 0.3)
-        n = len(vs)
-        vs += [(p[0] + s * (i * ux + j * wx), p[1] + s * (i * uy + j * wy), p[2] + s * (i * uz + j * wz)) for i, j in ((-1, 0), (0, -1), (1, 0), (0, 1))]
-        fs.append((n, n + 1, n + 2, n + 3))
-        slot.append(0 if u < 0.05 else r.choice((1, 1, 2)))
-    ob = mesh(name, vs, fs, mats[0])
-    for m in mats[1:]:
-        ob.data.materials.append(m)
-    ob.data.polygons.foreach_set("material_index", slot)
-    return ob
+# x, depth, half width, height, 1 for the pale ones at the back
+HILLS = [(-6.2, 9.6, 5.2, 1.75, 0), (6.6, 9.8, 5.4, 1.65, 0), (-14.5, 9.6, 5.5, 1.8, 0), (14.5, 9.8, 5, 1.7, 0), (0.4, 11.5, 4.6, 1.35, 0), (-1.5, 16, 8, 2.9, 1), (9.5, 17, 9, 3.5, 1), (-12, 17, 9, 3.7, 1), (20, 17, 8, 3, 1)]
 
 
-def rain_tree(seed):
-    """The wide umbrella trees that line East Coast Park."""
+def ground(x, y):
+    """Height of the hill or sand at a spot, so things stand on it."""
+    z = SEA + 0.4
+    for hx, hy, w, h, back in HILLS:
+        k = 1 - ((x - hx) / w) ** 2 - ((y - hy) / (2.6 if back else 3.5)) ** 2
+        if k > 0:
+            z = max(z, SEA + h * math.sqrt(k))
+    return z - 0.05
+
+
+def fruit_tree(x, y, s, seed):
     r = random.Random(seed)
-    greens = [material("leaf" + c, c, 0.7) for c in ("#2f6a35", "#4f9440", "#86b84c")]
-    bark = material("bark", "#6b4f3b", 0.95, noise="#88694e", bump=1, scale=14, stretch=(1, 1, 0.25))
-    blobs, obs = [], [tube("trunk", [(0, 0, -0.2), (0.05, 0, 0.8), (-0.04, 0, 1.6)], 0.17, bark, [1.35, 0.9, 0.8])]
-    for k in range(8):
-        a = k * 0.785 + r.uniform(-0.2, 0.2)
-        d = r.uniform(0.9, 1.65)
-        e = (d * math.cos(a), d * math.sin(a), 2.5 + r.uniform(0, 0.35))
-        obs.append(tube("limb", [(-0.04, 0, 1.45), (e[0] * 0.5, e[1] * 0.5, 2.05), e], 0.08, bark, [1.1, 0.7, 0.3]))
-        blobs.append((*e, r.uniform(0.65, 0.95), 0.55))
-    blobs.append((0, 0, 2.95, 1.05, 0.5))
-    obs.append(leaf_cloud("crown", blobs, 9000, 0.085, greens, seed))
-    return obs
+    z = ground(x, y)
+    greens = [vinyl("leaf%d" % i, c, 0.6, 0.15) for i, c in enumerate(("#36a94a", "#56c85a", "#8fe57e"))]
+    at = lambda a, b, c: (x + a * s, y + b * s, z + c * s)
+    tube("trunk", [at(0, 0, -0.1), at(0.02, 0, 0.8)], 0.13 * s, vinyl("trunk", "#a8693a", 0.7, 0), [1.25, 0.9])
+    blobs = [(-0.38, 0, 1.0, 0.44, 0), (0.38, 0, 1.0, 0.44, 0), (0, 0.1, 1.15, 0.5, 0), (0, -0.05, 1.42, 0.52, 1), (-0.17, -0.38, 1.62, 0.15, 2)]
+    for a, b, c, d, k in blobs:
+        ball("crown", at(a, b, c), d * s, greens[k], seg=32)
+    for a, b, c in ((-0.45, -0.4, 1.02), (0.36, -0.42, 0.94), (0.18, -0.47, 1.34), (-0.12, -0.46, 1.1)):
+        ball("fruit", at(a + r.uniform(-0.04, 0.04), b, c), 0.095 * s, vinyl("fruit", "#ff6f50", 0.3, 0.7), seg=20)
 
 
-def palm(seed):
-    """A coconut palm: ringed trunk, drooping fronds with separate leaflets, coconuts."""
+def palm(x, y, s, lean, seed):
     r = random.Random(seed)
-    bark = material("palmbark", "#9a7f62", 0.95, noise="#75604a", bump=1, scale=9, stretch=(0.3, 0.3, 4))
-    green = [material("frond" + c, c, 0.55) for c in ("#3f8a3c", "#6aa844")]
-    lean = r.uniform(0.4, 0.8)
-    top = (lean, 0, 3.5)
-    obs = [tube("palmtrunk", [(0, 0, -0.2), (0.08, 0, 1.0), (lean * 0.55, 0, 2.3), top], 0.1, bark, [1.6, 1, 0.8, 0.75])]
-    vs, fs, slot = [], [], []
-    for k in range(17):
-        a, lift, L = k * 2.4, r.uniform(0.1, 1.0), r.uniform(1.25, 1.6)
-        pts = [(top[0] + L * t * math.cos(a), top[1] + L * t * math.sin(a), top[2] + lift * t - (1.0 + lift * 0.75) * t * t) for t in [i / 26 for i in range(27)]]
-        obs.append(tube("rib", pts[::5] + [pts[-1]], 0.013, green[1], res=3))
-        for i, p in enumerate(pts[2:], 2):
-            t = i / 26
-            w = 0.42 * math.sin(math.pi * min(1, 0.15 + t * 0.85)) ** 0.6 + 0.04
-            for s in (-1, 1):
-                sx, sy = -math.sin(a) * s, math.cos(a) * s
-                fx, fy, n = math.cos(a) * 0.35, math.sin(a) * 0.35, len(vs)
-                tip = (p[0] + w * (sx + fx), p[1] + w * (sy + fy), p[2] - w * 0.55)
-                vs += [p, (p[0] + 0.05 * math.cos(a) + w * 0.4 * sx, p[1] + 0.05 * math.sin(a) + w * 0.4 * sy, p[2] - w * 0.08), tip, (p[0] + w * 0.4 * sx, p[1] + w * 0.4 * sy, p[2] - w * 0.12)]
-                fs.append((n, n + 1, n + 2, n + 3))
-                slot.append(k % 2)
-    f = mesh("fronds", vs, fs, green[0])
-    f.data.materials.append(green[1])
-    f.data.polygons.foreach_set("material_index", slot)
-    nut = material("nut", "#8a9a3f", 0.5)
-    obs.append(f)
-    obs += [ball("nut", (top[0] + 0.13 * math.cos(k * 1.3), 0.13 * math.sin(k * 1.3), top[2] - 0.13), (0.085, 0.085, 0.1), nut, seg=16) for k in range(5)]
-    return obs
+    z = ground(x, y)
+    bark, dark = vinyl("bark", "#c08a52", 0.7, 0), vinyl("barkring", "#a06c3c", 0.7, 0)
+    pts = [(x, y, z - 0.1), (x + lean * 0.12 * s, y, z + 0.8 * s), (x + lean * 0.5 * s, y, z + 1.75 * s)]
+    tube("palm", pts, 0.12 * s, bark, [1.35, 1, 0.8])
+    for t in (0.18, 0.36, 0.54, 0.72, 0.88):
+        a = [(1 - t) ** 2 * pts[0][i] + 2 * t * (1 - t) * pts[1][i] + t * t * pts[2][i] for i in range(3)]
+        bpy.ops.mesh.primitive_torus_add(location=a, rotation=(0, lean * 0.3, 0), major_radius=(0.15 - 0.045 * t) * s, minor_radius=0.018 * s)
+        bpy.context.object.data.materials.append(dark)
+        bpy.context.object.data.shade_smooth()
+    top = pts[2]
+    for k in range(9):
+        a, L = k * 0.698 + r.uniform(-0.1, 0.1), r.uniform(1.0, 1.2) * s
+        up = 0.42 if k % 2 else 0.2
+        vs, fs, n = [], [], 14
+        for i in range(n + 1):
+            t = i / n
+            w = 0.21 * s * math.sin(math.pi * (0.08 + 0.92 * t)) ** 0.7
+            c = (top[0] + L * t * math.cos(a), top[1] + L * t * math.sin(a), top[2] + s * (up * 2.4 * t - (up * 2.4 + 0.55) * t * t))
+            for side, drop in ((-1, 0.1), (0, 0), (1, 0.1)):
+                vs.append((c[0] - math.sin(a) * w * side, c[1] + math.cos(a) * w * side, c[2] - drop * s * w * 5 * abs(side)))
+        for i in range(n):
+            for j in range(2):
+                q = i * 3 + j
+                fs.append((q, q + 1, q + 4, q + 3))
+        f = mesh("frond", vs, fs, vinyl("frond%d" % (k % 2), ("#2fae4c", "#5fce58")[k % 2], 0.5, 0.2), True)
+        f.modifiers.new("t", "SOLIDIFY").thickness = 0.045 * s
+        f.modifiers.new("s", "SUBSURF").render_levels = 2
+    for a in (0.2, 2.2, 4.3):
+        ball("coconut", (top[0] + 0.13 * s * math.cos(a), top[1] - 0.12 * s + 0.08 * s * math.sin(a), top[2] - 0.1 * s), 0.11 * s, vinyl("coconut", "#8f5a30", 0.5, 0.2), seg=20)
 
 
-def estate():
-    white, glass = material("wall", "#f3ece0", 0.85), material("glass", "#4a6f86", 0.25, noise="#7fa3b3", scale=1.5)
-    looks = [("#d9694a", "#f0b48a"), ("#3f8f9c", "#a8d3cf"), ("#e0a03a", "#f4d79a")]
-    spots = [(-23, 66, 0.18, 3.7, 0), (-11, 62, -0.12, 3.7, 1), (2.0, 72, 0.1, 3.7, 2), (-37, 60, 0.05, 4.3, 1), (-52, 57, 0.2, 4.0, 2)]
-    for x, y, a, s, k in spots:
-        loc, rot = (x, y, SEA + 0.8), (0, 0, a)
-        core, trim = (material("paint" + c, c, 0.8) for c in looks[k])
-        part("hdb_facade", white, loc, rot, s)
-        part("hdb_glass", glass, loc, rot, s)
-        part("hdb_trim", trim, loc, rot, s)
-        part("hdb_core", core, loc, rot, s)
+def flats():
+    cream, blue, coral = vinyl("wall", "#fff6df", 0.6, 0.1), vinyl("band", "#7fcdf5", 0.4, 0.3), vinyl("roof", "#ff8f6e", 0.5, 0.2)
+    for x, y, s, turn in ((-3.05, 12.6, 0.98, 0.16), (-1.35, 13.2, 1.18, -0.08), (-9.6, 13.2, 1.1, 0.2), (8.1, 13.4, 1.15, -0.14), (9.9, 12.9, 0.95, 0.1)):
+        for n, m in (("block", cream), ("bands", blue), ("roof", coral)):
+            part("toy_" + n, m, (x, y, SEA + 1.0), (0, 0, turn), s, 0.03)
 
 
 def clouds():
-    m = material("cloud", "#eef2f6", 1.0)
+    m = vinyl("cloud", "#ffffff", 0.9, 0)
     p = m.node_tree.nodes["Principled BSDF"]
-    p.inputs["Emission Color"].default_value, p.inputs["Emission Strength"].default_value = srgb("#cfe2f2"), 0.2
-    r = random.Random(11)
-    for cx, cz, s in ((-62, 44, 1.5), (52, 37, 1.25), (-128, 60, 1.6), (120, 56, 1.7), (18, 74, 1.0), (175, 30, 1.0), (-30, 25, 0.8)):
-        obs = []
-        for k in range(15):
-            u = r.uniform(-1, 1)
-            rad = (1 - 0.62 * abs(u)) * r.uniform(4.5, 7.5)
-            obs.append(ball("puff", (cx + u * 17 * s, 210 + r.uniform(-4, 4), cz + rad * 0.55 * s), (rad * 1.15 * s, rad * s, rad * 0.8 * s), m, seg=24))
-        c = otter.merge(obs, "cloud", 0.8 * s, 3)
-        tex = bpy.data.textures.new("puffs", "CLOUDS")
-        tex.noise_scale = 3.2 * s
-        d = c.modifiers.new("puffs", "DISPLACE")
-        d.texture, d.strength, d.mid_level = tex, 2.4 * s, 0.4
+    p.inputs["Emission Color"].default_value, p.inputs["Emission Strength"].default_value = srgb("#e4f6ff"), 0.35
+    for x, z, s in ((-6.8, 6.7, 1.0), (7.4, 6.9, 1.1), (-15.5, 6.6, 1.25), (16.5, 7.4, 1.2)):
+        merge([ball("puff", (x + a * s, 26, z + b * s), (c * s, c * s * 0.7, c * s), m, seg=32) for a, b, c in ((-1.45, 0, 0.72), (-0.5, 0.5, 1.02), (0.75, 0.28, 0.9), (1.65, -0.08, 0.62), (0.1, -0.1, 0.8))], "cloud", 0.09, 6)
 
 
-def jetty():
-    wood = material("deck", "#b98a5d", 0.85, noise="#8f6540", bump=0.9, scale=5, stretch=(9, 0.7, 4))
-    beam = material("beam", "#7d5a3f", 0.9, noise="#5f4430", bump=0.8, scale=5, stretch=(0.5, 6, 6))
-    concrete = material("pile", "#b9b3a6", 0.95, noise="#8d8a7f", bump=0.6, scale=6)
-    steel = material("steel", "#e9eef0", 0.35, metal=0.3)
-    weed = material("weed", "#4b5d3a", 1, noise="#6d7450", bump=1, scale=22)
-    for x in (-2.15, -11.15, -20.15):
-        part("jetty_deck", wood, (x, 0, 0), bevel=0.006)
-        part("jetty_bearers", beam, (x, 0, 0), bevel=0.01)
-        part("jetty_legs", concrete, (x, 0, 0))
-        part("jetty_rail", steel, (x, 0, 0))
-        for k in range(6):
-            for y in (-0.71, 0.71):
-                px = x - 3.75 + 1.5 * k
-                lathe("weed", [(0.112, 0.34), (0.122, 0.26), (0.128, 0.1), (0.13, -0.2)], weed, 24, (px, y, SEA))
-                ring = lathe("ripple", [(0.15, 0.0), (0.2, 0.012), (0.25, 0.0)], bpy.data.materials.get("foam"), 32, (px, y, SEA + 0.004))
-                ring.scale = (1, 0.8, 1)
+def dock():
+    part("toy_deck", material("deck", "#e2a562", 0.55, noise="#d4934f", scale=2.5, stretch=(6, 0.5, 1), coat=0.2), (0.35, 0, 0), bevel=0.035)
+    part("toy_legs", vinyl("leg", "#a56a3a", 0.6, 0.1), (0.35, 0, 0))
+    foam = vinyl("foam", "#ffffff")
+    for k in range(4):
+        for y in (-0.45, 0.45):
+            lathe("ripple", [(0.13, -0.02), (0.17, 0.025), (0.23, 0.0)], foam, 40, (0.35 - 1.22 + k * 2.44 / 3, y, SEA))
+    # tackle box and bucket, small enough not to crowd him
+    part("box", vinyl("boxred", "#ff6f50", 0.35, 0.6), (-0.72, -0.2, 0), (0, 0, 0.25), 1.0, 0.01)
+    part("box_lid", vinyl("boxlid", "#ffd84d", 0.35, 0.6), (-0.72, -0.2, 0), (0, 0, 0.25), 1.0, 0.01)
 
 
-def tackle():
-    red, cream = material("boxred", "#cf4b36", 0.4, coat=0.4), material("boxlid", "#f2e6cf", 0.45)
-    part("box", red, (-1.5, -0.42, 0), (0, 0, 0.25), 1.05, 0.004)
-    part("box_lid", cream, (-1.5, -0.42, 0), (0, 0, 0.25), 1.05, 0.004)
-    zinc = material("zinc", "#c6d0d4", 0.35, metal=0.85, noise="#a9b5ba", scale=9)
-    lathe("bucket", [(0.0, 0.01), (0.145, 0.01), (0.15, 0.03), (0.195, 0.33), (0.21, 0.335), (0.2, 0.35), (0.185, 0.33), (0.17, 0.2), (0, 0.2)], zinc, 48, (1.15, -0.4, 0))
-    tube("handle", [(0.95, -0.4, 0.33), (1.0, -0.52, 0.2), (1.15, -0.58, 0.15), (1.3, -0.52, 0.2), (1.35, -0.4, 0.33)], 0.008, zinc)
-    fish = material("catch", "#b9c9cf", 0.25, noise="#e58f6c", scale=6, coat=0.6)
-    for dx, tilt in ((-0.05, -0.3), (0.06, 0.35)):
-        x = 1.15 + dx
-        mesh("tail", [(x, -0.4, 0.38), (x - 0.09 + tilt * 0.2, -0.41, 0.55), (x + tilt * 0.2, -0.4, 0.49), (x + 0.09 + tilt * 0.2, -0.39, 0.55)], [(0, 1, 2), (0, 2, 3)], fish)
-        ball("catch", (x, -0.4, 0.28), (0.045, 0.03, 0.13), fish, (0, tilt * 0.4, 0), 16)
-    lathe("cup", [(0, 0), (0.05, 0), (0.065, 0.13), (0.06, 0.13), (0.052, 0.09), (0, 0.09)], material("kopi", "#f7f1e6", 0.4), 32, (-1.08, -0.62, 0))
-    lathe("kopi", [(0, 0.1), (0.056, 0.1)], material("coffee", "#5b3620", 0.2), 32, (-1.08, -0.62, 0))
+def rod(ox, oy, k):
+    wood, dark = vinyl("rod", "#8d5930", 0.45, 0.3), vinyl("grip", "#5f3a1e", 0.6, 0)
+    a, tip = (ox - 0.12 * k, oy - 0.56 * k, 0.38 * k), (2.42, -0.88, 1.92)
+    at = lambda t: tuple(a[i] + (tip[i] - a[i]) * t + (0.14 * math.sin(math.pi * t) if i == 2 else 0) for i in range(3))
+    tube("rod", [at(t) for t in (0, 0.3, 0.6, 0.85, 1)], 0.036, wood, [1.1, 1, 0.8, 0.55, 0.4])
+    tube("grip", [at(0), at(0.1), at(0.2)], 0.052, dark)
+    ball("tip", at(1), 0.03, vinyl("brass", "#ffd84d", 0.3, 0.5), seg=16)
+    tube("line", [at(1), (2.6, -0.89, 0.8), (FLOAT[0], FLOAT[1], SEA + 0.24)], 0.0085, vinyl("line", "#ffffff"))
 
 
-def rod(ox, oy):
-    cork = material("cork", "#c99a63", 0.9, noise="#a87a48", bump=0.6, scale=40)
-    carbon = material("carbon", "#273842", 0.25, coat=0.8)
-    a, tip = (ox - 0.12, oy - 0.3, 0.38), (1.62, -1.45, 1.72)
-    at = lambda t: tuple(a[i] + (tip[i] - a[i]) * t + (0.2 * math.sin(math.pi * t) if i == 2 else 0) for i in range(3))
-    tube("grip", [at(0), at(0.09), at(0.2)], 0.028, cork)
-    tube("rod", [at(t) for t in (0.18, 0.4, 0.6, 0.8, 1)], 0.017, carbon, [1, 0.8, 0.6, 0.42, 0.25])
-    brass = material("brass", "#c9a24a", 0.3, metal=0.6)
-    p = at(0.24)
-    part("reel", brass, (p[0] + 0.0, p[1] - 0.03, p[2] - 0.12), (math.pi / 2, 0.3, -0.3), 0.6, 0.0008)
-    for t in (0.4, 0.58, 0.75, 0.9, 1):
-        q = at(t)
-        bpy.ops.mesh.primitive_torus_add(location=(q[0], q[1], q[2] - 0.025), rotation=(1.2, 0, 0.7), major_radius=0.022, minor_radius=0.004)
-        bpy.context.object.data.materials.append(brass)
-    line = material("line", "#ffffff", 0.4)
-    tube("line", [at(1), (1.76, -1.52, 0.6), (FLOAT[0], FLOAT[1], SEA + 0.2)], 0.0045, line)
+def bobber():
+    red, white = vinyl("bobred", "#ff5a4d", 0.25, 0.9), vinyl("bobwhite", "#ffffff", 0.25, 0.9)
+    arc = lambda a, b: [(0.16 * math.cos(a + (b - a) * i / 16), 0.16 * math.sin(a + (b - a) * i / 16)) for i in range(17)]
+    lathe("bob", arc(0, math.pi / 2), red, 64)
+    lathe("bob", arc(-math.pi / 2, 0), white, 64)
+    lathe("bob", [(0.022, 0.15), (0.022, 0.26), (0.0, 0.27)], vinyl("bobtip", "#ffd84d"), 20)
 
 
-def bobber(at):
-    m = {"r": material("bobred", "#e0452f", 0.3, coat=0.8), "w": material("bobwhite", "#fdf8ee", 0.3, coat=0.8), "k": material("bobtip", "#f0c33c", 0.4)}
-    s = 1.0
-    arc = lambda a, b: [(0.115 * s * math.cos(t), 0.115 * s * math.sin(t)) for t in [a + (b - a) * i / 14 for i in range(15)]]
-    lathe("bob", arc(0, math.pi / 2), m["r"], 48, at)
-    lathe("bob", arc(-math.pi / 2, 0), m["w"], 48, at)
-    lathe("bob", [(0.117, -0.008), (0.119, 0), (0.117, 0.008)], m["w"], 48, at)
-    lathe("bob", [(0.014, 0.1), (0.014, 0.23), (0.0, 0.235)], m["k"], 16, at)
-
-
-def ships():
-    hull, white = material("hull", "#8f3d38", 0.7), material("house", "#f4f0e6", 0.7)
-    tones = [material("cargo" + c, c, 0.7) for c in ("#d77a45", "#3d8597", "#e2b558")]
-    for x, y, s, a in ((62, 175, 5.5, 0.12), (108, 230, 4.6, 3.0)):
-        for n, m in (("hull", hull), ("house", white), ("a", tones[0]), ("b", tones[1]), ("c", tones[2])):
-            part("ship_" + n, m, (x, y, SEA - 0.3), (0, 0, a), s)
-
-
-def birds():
-    m = material("bird", "#f8f8f5", 0.8)
-    for x, y, z, s in ((3.6, 7, 3.6, 0.26), (4.5, 8, 4.15, 0.2), (-5.4, 8, 3.7, 0.2)):
-        mesh("bird", [(x, y - 0.3 * s, z), (x - 0.5 * s, y, z + 0.3 * s), (x - 1.25 * s, y + 0.1, z + 0.12 * s), (x, y + 0.35 * s, z), (x + 0.5 * s, y, z + 0.34 * s), (x + 1.25 * s, y + 0.1, z + 0.2 * s)], [(0, 1, 3), (1, 2, 3), (0, 3, 4), (4, 3, 5)], m)
-
-
-sun(4.6, "#ffe6c4", (0.55, 0.75, -0.62), 3)
-if WHAT == "float":
-    sky()
-    bobber((0, 0, 0))
-    camera((0.3, -4.2, 1.2), (0, 0, 0.05), 200)
-    render("float.png", 240, 240, 64, True)
-    sys.exit()
-
-sky()
-sea()
-land()
-jetty()
-estate()
-clouds()
-ships()
-birds()
-trees = [(-8.6, 21.5, 1.15, 0.3), (-15.5, 23, 1.35, 1.9), (0.8, 24.5, 1.2, 3.1), (-23, 22.5, 1.25, 4), (-31, 24, 1.4, 5), (-40, 23, 1.3, 1), (5.2, 30, 1.15, 2.2), (-4.2, 29, 1.4, 0.9)]
-palms = [(-4.9, 18.6, 1.15, 0.4), (3.6, 18.9, 1.1, 2.6), (-12, 19.2, 1.2, 3.4), (-19.5, 19, 1.1, 0.1), (-27, 19.5, 1.2, 2.9), (7.4, 23.5, 1.0, 0.2), (-3.4, 19.6, 0.9, 2.4)]
-
-
-def grow(make, seed, spots):
-    """Make one plant, then stand linked copies of it at every spot."""
-    group = bpy.data.collections.new(make.__name__)
-    for ob in make(seed):
-        for c in list(ob.users_collection):
-            c.objects.unlink(ob)
-        group.objects.link(ob)
-    for x, y, s, a in spots:
-        e = bpy.data.objects.new("plant", None)
-        e.instance_type, e.instance_collection = "COLLECTION", group
-        e.location, e.rotation_euler, e.scale = (x, y, SEA + 0.65), (0, 0, a), (s, s, s)
-        link(e)
-
-
-grow(rain_tree, 3, trees[::2])
-grow(rain_tree, 8, trees[1::2])
-grow(palm, 2, palms[::2])
-grow(palm, 5, palms[1::2])
-before = set(bpy.data.objects)
-otter.build()
-seat = bpy.data.objects.new("seat", None)
-link(seat)
-for ob in set(bpy.data.objects) - before - {seat}:
-    if ob.parent is None:
-        ob.parent = seat
-OX, OY = 0.12, -0.62
-seat.location, seat.rotation_euler, seat.scale = (OX, OY, 0.0), (0, 0, 0.16), (1.12,) * 3
-rod(OX + 0.24, OY - 0.24)
-tackle()
-
-n = 24 if QUICK else 96
 def report(cam):
     """Where the float sits in the picture, so the page can lay a moving one on top."""
-    from bpy_extras.object_utils import world_to_camera_view
-
     s = bpy.context.scene
     bpy.context.view_layer.update()
     a, b = (world_to_camera_view(s, cam, Vector((FLOAT[0] + d, FLOAT[1], FLOAT[2]))) for d in (0, 1))
-    print(f"FLOAT left {a.x:.4f} top {1 - a.y:.4f} unit {b.x - a.x:.4f}")
+    print(f"FLOAT {WHAT} left {a.x:.4f} top {1 - a.y:.4f} unit {b.x - a.x:.4f}")
 
 
-if WHAT == "otter":
-    camera((0.7, -5, 1.25), (0.2, -0.6, 0.72), 85)
-    render("otter.png", 700, 700, 32)
-elif WHAT == "phone":
-    cam = camera((0.5, -10.4, 1.55), (0.42, 0, 1.08), 57)
-    bpy.context.scene.render.resolution_x, bpy.context.scene.render.resolution_y = 1170, 1080
-    report(cam)
-    render("phone.png", *((585, 540) if QUICK else (1170, 1080)), n)
+sky()
+sun(3.9, "#fff3dc", (0.45, 0.8, -0.75), 6)
+n = 24 if QUICK else 96
+if WHAT == "float":
+    bobber()
+    camera((0.3, -4.2, 1.2), (0, 0, 0.05), 180)
+    render("float.png", 320, 320, 64, True, 0.1)
+elif WHAT == "fishy":
+    fishy()
+    camera((-0.6, -9, 0.7), (-0.2, 0, 0), 105)
+    render("fishy.png", 960, 640, 96, True, 0.02)
 else:
-    cam = camera((0.4, -11, 1.6), (0.4, 0, 0.92), 32)
-    bpy.context.scene.render.resolution_x, bpy.context.scene.render.resolution_y = 2400, 1080
+    sea()
+    land()
+    flats()
+    clouds()
+    dock()
+    for i, t in enumerate(((-3.6, 8.2, 1.0), (-2.35, 7.6, 1.08), (5.6, 8.6, 1.1), (-8.6, 8.4, 1.15), (-13, 8.4, 1.1), (11.8, 8.3, 1.1), (7.1, 7.9, 0.95))):
+        fruit_tree(*t, i)
+    for i, t in enumerate(((-0.55, 6.2, 1.15, 0.8), (4.0, 6.4, 1.1, -0.8), (-6.2, 6.4, 1.15, -0.7), (9.0, 6.6, 1.15, 0.8), (-11, 6.5, 1.1, 0.7))):
+        palm(*t, i)
+    before = set(bpy.data.objects)
+    otter()
+    seat = link(bpy.data.objects.new("seat", None))
+    for ob in set(bpy.data.objects) - before - {seat}:
+        ob.parent = seat
+    K = 1.24
+    seat.location, seat.rotation_euler, seat.scale = (0.62, -0.08, 0), (0, 0, 0.2), (K,) * 3
+    rod(0.62 + 0.13, -0.08, K)
+    if WHAT == "phone":
+        cam, size = camera((0.6, -10.4, 1.5), (0.55, 0, 1.12), 57), (1170, 1080)
+    else:
+        cam, size = camera((0.6, -11, 1.5), (0.6, 0, 0.95), 32), (2400, 1080)
+    r = bpy.context.scene.render
+    r.resolution_x, r.resolution_y = size
     report(cam)
-    render("wide.png", *((1200, 540) if QUICK else (2400, 1080)), n)
+    render(WHAT + ".png", *(v // 2 if QUICK else v for v in size), n, exposure=0.02)

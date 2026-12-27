@@ -17,19 +17,29 @@
   display: flex;
   gap: 8px;
   margin: 0 -16px;
-  padding: 3px 16px;
+  padding: 3px 16px 7px;
   overflow-x: auto;
   scrollbar-width: none;
 }
+#spots button,
+.day {
+  background: var(--card);
+}
 #spots button {
   flex: none;
+  padding-inline: 18px;
+  border-radius: 22px;
+}
+.day.month {
+  background: var(--sun);
+  box-shadow: 0 4px 0 #dfab1e;
 }
 #spots [aria-pressed='true'],
 .day[aria-pressed='true'],
 .free [aria-pressed='true'] {
   background: var(--sea);
-  border-color: var(--sea);
   color: #fff;
+  box-shadow: 0 4px 0 var(--edge);
 }
 .day {
   flex: none;
@@ -47,6 +57,9 @@
 .day b {
   font-size: 1.15rem;
   font-variant-numeric: tabular-nums;
+}
+.day.month span {
+  color: var(--ink);
 }
 .day[aria-pressed='true'] span {
   color: #fff;
@@ -92,7 +105,8 @@
   justify-items: center;
   min-height: 60px;
   padding: 5px 0;
-  border-color: transparent;
+  background: none;
+  box-shadow: none;
   font-weight: 400;
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
@@ -113,10 +127,12 @@
   color: var(--ink);
 }
 .cell.today {
-  border-color: var(--coral);
+  outline: 2px solid var(--coral);
+  outline-offset: -2px;
 }
 .cell[aria-pressed='true'] {
-  border: 2px solid var(--sea);
+  outline: 3px solid var(--sea);
+  outline-offset: -3px;
 }
 
 /* The answer: when to go */
@@ -125,12 +141,17 @@
   gap: 16px;
   padding: 20px;
   background: var(--card);
-  border: 1px solid var(--line);
   border-radius: var(--radius);
+  box-shadow: 0 5px 0 var(--drop);
 }
 .status .pill {
+  width: fit-content;
+  margin: 0 0 8px -4px;
+  padding: 4px 16px;
+  border-radius: 999px;
+  background: var(--sun);
   font-weight: 600;
-  color: var(--sea);
+  rotate: -2deg;
 }
 .status .big {
   margin: 2px 0;
@@ -146,10 +167,13 @@
   color: var(--soft);
 }
 .status.go .pill {
-  color: #3c7527;
+  background: var(--leaf);
 }
 .status:is(.stop, .wait) :is(.pill, .big) {
   color: var(--danger);
+}
+.status:is(.stop, .wait) .pill {
+  background: var(--danger-bg);
 }
 
 /* Tide wave */
@@ -171,14 +195,14 @@
   fill: var(--ink);
 }
 .wave .night {
-  fill: #1f3d63;
-  opacity: 0.08;
+  fill: #33539b;
+  opacity: 0.12;
 }
 .wave .sun {
   fill: var(--sun);
 }
 .wave .moon {
-  fill: #54719c;
+  fill: #4c6fb8;
 }
 .wave .sea {
   fill: var(--sea-light);
@@ -243,7 +267,7 @@
   color: var(--soft);
 }
 .pills .note {
-  background: #fbf0cd;
+  background: var(--note);
 }
 .recent {
   display: grid;
@@ -280,8 +304,8 @@ summary {
 /* Folded sections. Inside them, parts are split by lines instead of more boxes. */
 .group {
   background: var(--card);
-  border: 1px solid var(--line);
   border-radius: var(--radius);
+  box-shadow: 0 5px 0 var(--drop);
 }
 .group > summary {
   padding: 16px 18px;
@@ -297,6 +321,7 @@ summary {
   min-width: 0;
 }
 .stack .card {
+  box-shadow: none;
   border-radius: 0;
   padding: 0;
   border: 0;
@@ -312,7 +337,7 @@ summary {
   background: var(--tint);
 }
 .leaflet-tooltip {
-  font: 600 12px system-ui;
+  font: 600 12px var(--display);
 }
 #list {
   display: grid;
@@ -459,6 +484,14 @@ summary {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
+  .fish {
+    animation: float 2.6s ease-in-out infinite;
+  }
+  @keyframes float {
+    50% {
+      transform: translateY(-3px) rotate(-4deg);
+    }
+  }
   .fish.jump {
     animation: jump 0.8s ease-out 1;
   }

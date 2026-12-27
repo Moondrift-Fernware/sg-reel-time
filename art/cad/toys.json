@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "description": "Toy HDB block and fishing dock. 100 units = 1 scene unit. Block stands on z=0, dock top is z=0 and runs along X.",
+  "params": {"bw": 130, "bd": 90, "bh": 250, "floor": 46, "len": 300, "wide": 130, "plank": 50},
+  "profiles": {
+    "plan": {"op": "rectangle", "size": ["=bw", "=bd"], "radius": 14},
+    "band": {"op": "rectangle", "size": ["=bw + 5", "=bd + 5"], "radius": 16},
+    "cap": {"op": "rectangle", "size": ["=bw + 14", "=bd + 14"], "radius": 20},
+    "board": {"op": "rectangle", "size": ["=plank - 3", "=wide"], "radius": 7, "center": ["=plank/2 - len/2", 0]},
+    "boards": {"op": "grid", "input": "board", "counts": ["=len/plank", 1], "step": ["=plank", 1]},
+    "leg": {"op": "circle", "radius": 11, "center": ["=28 - len/2", "=20 - wide/2"]},
+    "legs": {"op": "grid", "input": "leg", "counts": [4, 2], "step": ["=(len - 56)/3", "=wide - 40"]}
+  },
+  "solids": {
+    "body": {"op": "extrude", "profile": "plan", "height": "=bh"},
+    "band0": {"op": "extrude", "profile": "band", "height": 22},
+    "band1": {"op": "transform", "input": "band0", "translate": [0, 0, 32]},
+    "band2": {"op": "transform", "input": "band0", "translate": [0, 0, "=32 + floor"]},
+    "band3": {"op": "transform", "input": "band0", "translate": [0, 0, "=32 + 2*floor"]},
+    "band4": {"op": "transform", "input": "band0", "translate": [0, 0, "=32 + 3*floor"]},
+    "bands": {"op": "union", "inputs": ["band1", "band2", "band3", "band4"]},
+    "roof0": {"op": "extrude", "profile": "cap", "height": 30},
+    "roof": {"op": "transform", "input": "roof0", "translate": [0, 0, "=bh - 14"]},
+    "deck0": {"op": "extrude", "profile": "boards", "height": 15},
+    "deck": {"op": "transform", "input": "deck0", "translate": [0, 0, -15]},
+    "legs0": {"op": "extrude", "profile": "legs", "height": 220},
+    "legs1": {"op": "transform", "input": "legs0", "translate": [0, 0, -228]}
+  },
+  "exports": [
+    {"solid": "body", "path": "toy_block.stl"},
+    {"solid": "bands", "path": "toy_bands.stl"},
+    {"solid": "roof", "path": "toy_roof.stl"},
+    {"solid": "deck", "path": "toy_deck.stl"},
+    {"solid": "legs1", "path": "toy_legs.stl"}
+  ]
+}
