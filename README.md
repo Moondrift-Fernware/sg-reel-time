@@ -67,6 +67,8 @@ Install [Node.js](https://nodejs.org) 22.13 or newer, then double-click `Start S
 
 The pictures are 3D models. The dock, HDB blocks and tackle box are [CDCAD](https://github.com/MilkmanAbi/CDCAD) recipes in `art/cad`. The otter, the striped fish, trees, water and book fish are Blender scripts in `art/blender`. `BLENDER=/path/to/blender sh art/blender/render.sh` makes them all again.
 
+The fish in the book are drawn in code, in `app/public/book/fish-art.js`: one body shape and a set of colours and markings for each of the 153 fish. The paper grain and torn edges come from `art/paper/make.py`. The sounds are made in the browser by `app/public/ui/sound.js`, so there are no sound files.
+
 ## Credits
 
 Weather: NEA through data.gov.sg, and Open-Meteo. Map: OneMap and Leaflet. Fish names: iNaturalist. Fish helper: BioCLIP 2 by Imageomics (MIT). Photo details: exifr (MIT). Font: Fredoka (SIL Open Font License).

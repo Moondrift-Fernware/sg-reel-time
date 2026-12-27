@@ -1,5 +1,7 @@
 // Snap a fish, keep a book.
 import { $, el } from './ui/dom.js';
+import { turn } from './ui/turn.js';
+import { setSound, soundOn } from './ui/sound.js';
 import { snap } from './book/capture.js';
 import { paint } from './book/router.js';
 import { load, session } from './book/session.js';
@@ -10,14 +12,24 @@ for (const id of ['#cam', '#pic'])
     e.target.value = '';
     if (f) snap(f, id === '#cam');
   };
+// The sound button
+const tellSound = () => {
+  $('#sound').ariaPressed = String(soundOn());
+  $('#sound').ariaLabel = soundOn() ? 'Turn sounds off' : 'Turn sounds on';
+};
+$('#sound').onclick = () => setSound(!soundOn());
+addEventListener('soundchange', tellSound);
+tellSound();
 $('#shoot').onclick = () => $('#cam').click();
 $('#snap').addEventListener('close', () => {
-  session.draft = null;
+  if (!$('#snap').open) session.draft = null; // it may already be open again for the next photo
 });
-addEventListener('hashchange', () => {
-  paint();
-  scrollTo(0, 0);
-});
+addEventListener('hashchange', () =>
+  turn(() => {
+    paint();
+    scrollTo(0, 0);
+  }),
+);
 paint();
 session.fishes = await fetch('/fishes.json')
   .then((r) => r.json())

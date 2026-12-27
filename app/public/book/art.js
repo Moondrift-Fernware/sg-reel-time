@@ -1,29 +1,15 @@
-// Pictures of fish: the drawn one for its shape, or your own photo.
+// Pictures of fish: the drawn one, or your own photo.
 import { el } from '../ui/dom.js';
+import { fishMarkup } from './fish-art.js';
 import { code } from './session.js';
 
-const SHAPES = [
-  'fish',
-  'tuna',
-  'deep',
-  'long',
-  'eel',
-  'flat',
-  'puff',
-  'cat',
-  'goby',
-  'ray',
-  'shark',
-  'horse',
-];
-
-export const art = (shape, cls = '') =>
-  el('img', {
-    className: `art ${cls}`,
-    src: `art/fish-${SHAPES.includes(shape) ? shape : 'fish'}.webp`,
-    alt: '',
-    loading: 'lazy',
-  });
+// The drawn cartoon of a fish from fishes.json. Nothing for a fish that isn't on the list.
+export function art(fish, cls = '') {
+  if (!fish) return null;
+  const t = document.createElement('template');
+  t.innerHTML = fishMarkup(fish, cls);
+  return t.content.firstChild;
+}
 
 export const urls = new Map();
 export async function picture(id) {

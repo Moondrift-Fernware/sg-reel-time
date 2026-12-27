@@ -1,0 +1,253 @@
+/* The worn-paper look: grain, torn edges, the page-turning wave, the otter's bubble and the sound button. */
+body {
+  background:
+    url(../art/grain.webp),
+    radial-gradient(circle at 20px 22px, #ffffff59 5px, #0000 5.5px) 0 0 / 80px 80px,
+    radial-gradient(circle at 60px 62px, #ffffff40 7px, #0000 7.5px) 0 0 / 80px 80px,
+    var(--paper);
+}
+:is(.card, .group, #now, .sheet, .bookhead, dialog) {
+  background-image: url(../art/grain.webp);
+}
+/* Torn along the bottom. The darker strip behind is the shadow. */
+:is(main > .card, .group, #now, .sheet) {
+  position: relative;
+  border-radius: 20px 20px 0 0;
+  margin-bottom: 12px;
+  box-shadow: none;
+}
+:is(main > .card, .group, #now, .sheet)::before,
+:is(main > .card, .group, #now, .sheet)::after,
+.hero::after,
+#tabs::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 14px;
+  background: var(--card);
+  -webkit-mask: url(../art/torn.svg) 0 0 / 360px 14px repeat-x;
+  mask: url(../art/torn.svg) 0 0 / 360px 14px repeat-x;
+  pointer-events: none;
+}
+:is(main > .card, .group, #now, .sheet)::before {
+  bottom: -16px;
+  background: var(--drop);
+}
+:is(main > .card, .group, #now, .sheet)::after {
+  bottom: -11px;
+}
+.group:nth-of-type(even)::before,
+.group:nth-of-type(even)::after {
+  -webkit-mask-position-x: 130px;
+  mask-position-x: 130px;
+}
+.hero::after {
+  z-index: 1;
+  bottom: 0;
+  background: var(--paper);
+  transform: scaleY(-1);
+}
+
+/* The otter talks */
+#otter,
+#otter:is(:hover, :active) {
+  position: absolute;
+  z-index: 2;
+  left: 32%;
+  bottom: 26%;
+  width: 34%;
+  height: 50%;
+  padding: 0;
+  border-radius: 40%;
+  background: none;
+  box-shadow: none;
+  translate: 0 0;
+}
+#says,
+#says:is(:hover, :active) {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  bottom: 14px;
+  width: min(92%, 420px);
+  min-height: 86px;
+  padding: 20px 22px 14px;
+  translate: -50% 0;
+  border-radius: 44% 46% 42% 48% / 38% 34% 42% 38%;
+  background: var(--card) url(../art/grain.webp);
+  box-shadow: 0 4px 0 #0000001f;
+  text-align: left;
+  font-weight: 500;
+  line-height: 1.35;
+}
+#says b {
+  position: absolute;
+  left: 22px;
+  top: -12px;
+  padding: 2px 14px;
+  border-radius: 999px;
+  background: var(--coral);
+  color: #fff;
+  rotate: -4deg;
+}
+.read {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+#sound {
+  position: absolute;
+  z-index: 3;
+  right: 12px;
+  bottom: 22px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--card);
+}
+#sound svg {
+  display: block;
+  width: 24px;
+  height: 24px;
+  margin: auto;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#sound .horn {
+  fill: var(--ink);
+}
+#sound[aria-pressed='true'] .cross,
+#sound[aria-pressed='false'] .waves {
+  display: none;
+}
+
+/* Evening and night fall over the picture */
+.scene::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  mix-blend-mode: multiply;
+  transition: opacity 1.5s;
+}
+[data-sky='night'] .scene::after {
+  opacity: 1;
+  background: linear-gradient(#3d529b, #6f8ac8 55%, #7f97d0);
+}
+[data-sky='dusk'] .scene::after {
+  opacity: 1;
+  background: linear-gradient(#ffb08a, #ffd9b0 60%, #f3c9d6);
+}
+[data-sky='dawn'] .scene::after {
+  opacity: 1;
+  background: linear-gradient(#ffd0c4, #fff0cf 60%, #e3f0ff);
+}
+[data-sky='night'] .scene::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 0 0 70%;
+  background:
+    radial-gradient(circle, #fff 1.4px, #0000 2px) 12px 18px / 74px 58px,
+    radial-gradient(circle, #ffffffb0 1px, #0000 1.6px) 48px 44px / 92px 66px;
+}
+
+/* A wave washes over when you change page */
+#turn {
+  position: fixed;
+  z-index: 5;
+  inset: -40px 0;
+  display: none;
+  place-items: center;
+  background:
+    url(../art/grain.webp), repeating-linear-gradient(135deg, #ffffff14 0 18px, #0000 18px 36px), var(--sea);
+  mask:
+    radial-gradient(24px 26px at 50% 40px, #000 98%, #0000) 0 0 / 60px 40px repeat-x,
+    linear-gradient(#000 0 0) 0 39px / 100% calc(100% - 78px) no-repeat,
+    radial-gradient(24px 26px at 50% 0, #000 98%, #0000) 0 100% / 60px 40px repeat-x;
+  pointer-events: none;
+}
+#turn img {
+  width: 130px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #turn.go {
+    display: grid;
+    animation: wash 0.64s cubic-bezier(0.45, 0.05, 0.4, 1) both;
+  }
+  #turn.go img {
+    animation: hop 0.64s linear both;
+  }
+  @keyframes wash {
+    from {
+      transform: translateY(105%);
+    }
+    38%,
+    50% {
+      transform: none;
+    }
+    to {
+      transform: translateY(-105%);
+    }
+  }
+  @keyframes hop {
+    from {
+      transform: translate(-90px, 120px) rotate(-50deg);
+    }
+    45% {
+      transform: translate(0, -16px);
+    }
+    to {
+      transform: translate(90px, 120px) rotate(50deg);
+    }
+  }
+  .arriving main:not([hidden]) > * {
+    animation: arrive 0.42s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+  }
+  .arriving main > :nth-child(2) {
+    animation-delay: 0.05s;
+  }
+  .arriving main > :nth-child(3) {
+    animation-delay: 0.1s;
+  }
+  .arriving main > :nth-child(n + 4) {
+    animation-delay: 0.15s;
+  }
+  @keyframes arrive {
+    from {
+      transform: translateY(26px) scale(0.97);
+      opacity: 0;
+    }
+  }
+  dialog[open] {
+    animation: puff 0.32s cubic-bezier(0.3, 1.5, 0.5, 1);
+  }
+  dialog[open]::backdrop {
+    animation: dim 0.2s;
+  }
+  #says:not([hidden]) {
+    animation: puff 0.3s cubic-bezier(0.3, 1.6, 0.5, 1);
+  }
+  @keyframes puff {
+    from {
+      scale: 0.82;
+      opacity: 0;
+    }
+  }
+  @keyframes dim {
+    from {
+      opacity: 0;
+    }
+  }
+  details[open] > .stack {
+    animation: arrive 0.3s ease-out;
+  }
+}

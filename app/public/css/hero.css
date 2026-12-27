@@ -1,13 +1,15 @@
 /* The jetty picture, the logo over it and the page tabs. */
 .hero {
   position: relative;
-  margin-bottom: 20px;
+  margin-bottom: 14px;
   background: #8edaff;
 }
 /* The picture keeps its shape and is centred, so the float can be placed on it in percent. */
 .scene {
   position: relative;
-  height: min(92vw, 440px);
+  /* about three eighths of a phone screen, so the answer below is seen without scrolling */
+  --sink: -4vw;
+  height: min(80vw, 440px);
   overflow: hidden;
 }
 .scene picture {
@@ -16,7 +18,7 @@
 .scene picture img {
   position: absolute;
   left: 50%;
-  bottom: 0;
+  bottom: var(--sink);
   width: 100%;
   height: auto;
   transform: translateX(-50%);
@@ -24,7 +26,7 @@
 .scene .float {
   position: absolute;
   left: 84.16%;
-  bottom: 7.9vw;
+  bottom: calc(7.9vw + var(--sink));
   width: 5.3%;
   height: auto;
   translate: -50% 0;
@@ -33,7 +35,7 @@
 .leap {
   position: absolute;
   left: 0;
-  bottom: 13vw;
+  bottom: calc(13vw + var(--sink));
   width: 26vw;
   height: 24vw;
   overflow: hidden;
@@ -52,17 +54,18 @@
   display: grid;
   justify-items: center;
   align-content: start;
-  padding: 14px 16px 0;
+  padding: 12px 16px 0;
 }
 .hero h1 {
   line-height: 0;
 }
 #when {
   position: absolute;
-  left: 12px;
-  bottom: 12px;
-  padding: 3px 10px;
-  border-radius: 8px;
+  z-index: 1;
+  left: 14px;
+  bottom: 24px;
+  padding: 3px 12px;
+  border-radius: 999px;
   background: var(--card);
   font-weight: 600;
   font-size: 0.88rem;
@@ -70,7 +73,7 @@
 }
 .logo {
   display: block;
-  width: min(290px, 74vw);
+  width: min(250px, 63vw);
   height: auto;
   overflow: visible;
   cursor: pointer;
@@ -128,9 +131,9 @@ body[data-page]:not([data-page='home']) {
   }
 }
 
-/* Tabs */
+/* Tabs: little app tiles on a torn strip of paper */
 body[data-page] {
-  padding-bottom: 104px;
+  padding-bottom: 112px;
 }
 #tabs {
   position: fixed;
@@ -141,54 +144,83 @@ body[data-page] {
   align-items: end;
   max-width: 640px;
   margin: auto;
-  padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
-  background: var(--card);
-  border-radius: 26px 26px 0 0;
-  box-shadow: 0 -4px 0 var(--drop);
+  padding: 6px 8px calc(8px + env(safe-area-inset-bottom));
+  background: var(--card) url(../art/grain.webp);
+}
+#tabs::before {
+  top: -10px;
+  transform: scaleY(-1);
 }
 #tabs a {
+  position: relative;
   display: grid;
   justify-items: center;
-  gap: 2px;
-  padding: 6px 0;
-  border-radius: 12px;
+  gap: 4px;
+  padding: 2px 0;
+  border-radius: 14px;
   color: var(--soft);
   font-size: 0.8rem;
+  line-height: 1.3;
   text-decoration: none;
 }
+.app {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 15px;
+  background: var(--tile);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--tile), #3a2412 32%);
+  transition: transform 0.2s cubic-bezier(0.3, 1.8, 0.5, 1);
+}
+.app.tide {
+  --tile: #3f9fcb;
+}
+.app.book {
+  --tile: #d98a2b;
+}
+.app.cup {
+  --tile: #d9708f;
+}
+.app.pass {
+  --tile: #5fa552;
+}
 #tabs svg {
-  width: 25px;
-  height: 25px;
+  width: 26px;
+  height: 26px;
   fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
+  stroke: #fff;
+  stroke-width: 2.2;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 #tabs [aria-current] {
-  background: var(--tint);
-  color: var(--sea);
+  color: var(--ink);
   font-weight: 600;
+}
+#tabs [aria-current] .app {
+  transform: translateY(-7px) scale(1.08) rotate(-4deg);
 }
 #shoot {
   justify-self: center;
-  width: 70px;
-  height: 70px;
-  margin-top: -32px;
+  align-self: center;
+  position: relative;
+  width: 72px;
+  height: 72px;
+  margin-top: -34px;
   padding: 0;
-  border: 4px solid var(--card);
+  border: 5px solid var(--card);
   border-radius: 50%;
   background: var(--coral);
-  box-shadow: 0 5px 0 #c33f25;
-  color: #fff;
+  box-shadow: 0 5px 0 #b8442d;
 }
 #shoot:hover {
-  background: #dd4a2e;
+  background: #dd573d;
 }
 #shoot svg {
   display: block;
-  width: 32px;
-  height: 32px;
+  width: 34px;
+  height: 34px;
   margin: auto;
 }
 

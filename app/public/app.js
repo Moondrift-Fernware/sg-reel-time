@@ -5,9 +5,12 @@ import { drawDays, drawMonth } from './calendar.js';
 import { makeSeries, sgDay } from './engine.js';
 import { $, el } from './ui/dom.js';
 import { HOUR, clock, day } from './ui/time.js';
+import { followSky } from './ui/sky.js';
+import { wakeOtter } from './ui/otter.js';
 import { live, danger, pull } from './forecast/live.js';
 import { drawMap } from './forecast/map.js';
 import { drawList, drawScore } from './forecast/spots.js';
+import { drawSign } from './forecast/picker.js';
 import { show } from './forecast/spot-dialog.js';
 import { setUpTripForm } from './forecast/trip-form.js';
 import { setUpFishTimes } from './forecast/fish-times.js';
@@ -35,8 +38,7 @@ let spotId = (() => {
     return 'bedok';
   }
 })();
-let shownSpot,
-  picked = null,
+let picked = null,
   monthOpen = false,
   view = null,
   dayKey = ''; // picked: midnight of the day being planned, null for today
@@ -84,28 +86,13 @@ function drawDates(s, now) {
     });
 }
 function drawSpot(now = Date.now()) {
-  $('#spots').replaceChildren(
-    ...SPOTS.map((s) =>
-      el('button', {
-        textContent: s.name.replace(/ (?:Jetty|Park|Beach)$/, ''),
-        ariaPressed: String(s.id === spotId),
-        onclick: () => {
-          spotId = s.id;
-          try {
-            localStorage.setItem('spot', s.id);
-          } catch {}
-          drawSpot();
-        },
-      }),
-    ),
-  );
-  if (shownSpot !== spotId) {
-    shownSpot = spotId;
-    const n = $('#spots'),
-      b = n.querySelector('[aria-pressed=true]');
-    n.scrollLeft +=
-      b.getBoundingClientRect().left - n.getBoundingClientRect().left - (n.clientWidth - b.offsetWidth) / 2;
-  } // keep the chosen spot in view
+  drawSign($('#spots'), spotId, (id) => {
+    spotId = id;
+    try {
+      localStorage.setItem('spot', id);
+    } catch {}
+    drawSpot();
+  });
   const s = SPOTS.find((x) => x.id === spotId);
   drawDates(s, now);
   drawNow($('#now'), spotId, {
@@ -125,6 +112,8 @@ $('#g-map').ontoggle = () => {
 $('#study').textContent =
   `From ${STUDY.trips.toLocaleString('en')} shore trips in Florida, empty ones included. It isn't Singapore, so treat it as a guide.`;
 
+followSky();
+wakeOtter();
 setUpTripForm(() => spotId);
 setUpFishTimes();
 $('#species').onchange = draw;

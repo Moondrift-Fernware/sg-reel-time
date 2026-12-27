@@ -1,63 +1,305 @@
 /* The fish book, the catch form, the leaderboard and Me. */
 .art {
-  object-fit: contain;
+  display: block;
+  overflow: visible;
 }
-.pages {
+.bookhead {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
-  gap: 8px;
+  gap: 10px;
+  padding: 14px 18px 16px;
+  border-radius: 20px;
+  background-color: var(--card);
+  box-shadow: 0 4px 0 #8fc4b5;
 }
-.page {
+.title {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+.tally {
+  flex: none;
+  color: var(--soft);
+}
+.tally b {
+  font-size: 1.5rem;
+  color: var(--ink);
+}
+.bookfoot {
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+  text-align: center;
+}
+.bookfoot .two {
+  width: 100%;
+}
+.bookfoot .soft {
+  color: #3f4f42;
+}
+
+/* The journal: a leather cover, chapter tabs, and one paper page at a time */
+.journal {
+  position: relative;
+  padding: 0 10px 10px 24px;
+  border-radius: 14px 22px 22px 14px;
+  background:
+    url(../art/grain.webp), linear-gradient(90deg, #0000002e 0 13px, #0000 13px 16px),
+    color-mix(in srgb, var(--chapter, #c98) 78%, #4a2f1c);
+  box-shadow: 0 5px 0 #0000002b;
+  perspective: 1100px;
+  transition: background-color 0.3s;
+}
+.chapters {
+  position: relative;
+  display: flex;
+  gap: 5px;
+  margin: 0 -6px 0 -4px;
+  padding: 10px 4px 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.chapter,
+.chapter:is(:hover, :active):not(:disabled) {
+  flex: none;
+  display: grid;
+  justify-items: center;
+  width: 68px;
+  min-height: 58px;
+  padding: 5px 4px 6px;
+  border-radius: 14px 14px 0 0;
+  background: color-mix(in srgb, var(--tab), #fff6dd 62%);
+  box-shadow: none;
+  font-size: 0.78rem;
+  line-height: 1.2;
+  translate: 0 4px;
+}
+.chapter .art {
+  width: 40px;
+  height: 29px;
+}
+.chapter[aria-pressed='true'],
+.chapter[aria-pressed='true']:is(:hover, :active):not(:disabled) {
+  background: var(--card);
+  translate: 0 0;
+}
+.sheet {
+  --hole: radial-gradient(circle at 11px 50%, #0000003d 5px, #0000 5.6px);
+  display: grid;
+  gap: 10px;
+  padding: 14px 12px 8px 28px;
+  border-radius: 4px 12px 0 0;
+  background:
+    var(--hole) 0 0 / 28px 62px repeat-y,
+    url(../art/grain.webp),
+    var(--card);
+  transform-origin: 0 50%;
+  touch-action: pan-y;
+}
+.sheet > :is(header, footer) {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.sheet header {
+  padding-bottom: 8px;
+  border-bottom: 2px dotted var(--line);
+}
+.sheet header small {
+  flex: none;
+}
+.sheet h3 {
+  font-size: 1.15rem;
+}
+.sheet footer {
+  color: var(--soft);
+  font-size: 0.88rem;
+}
+.leaf {
+  width: 48px;
+  height: 44px;
+  padding: 0 0 5px;
+  font-size: 1.7rem;
+  line-height: 1;
+}
+.slots {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px 4px;
+  align-content: start;
+  min-height: 452px;
+}
+.slot,
+.slot:is(:hover, :active):not(:disabled) {
   position: relative;
   display: grid;
   grid-template-rows: 66px auto;
-  gap: 6px;
   align-content: start;
   justify-items: center;
   min-width: 0;
-  padding: 8px;
-  overflow-wrap: anywhere;
+  min-height: 108px;
+  padding: 5px 3px 6px;
+  border-radius: 18px;
+  background: none;
+  box-shadow: none;
+  color: var(--soft);
   font-size: 0.8rem;
   font-weight: 400;
-  line-height: 1.25;
+  line-height: 1.2;
+  overflow-wrap: break-word;
+  hyphens: auto;
 }
-.page img {
-  width: 100%;
-  height: 66px;
+.slot .art {
+  width: 84px;
+  max-width: 100%;
+  height: 62px;
+  transition: transform 0.2s cubic-bezier(0.3, 1.8, 0.5, 1);
 }
-.page img:not(.art) {
-  object-fit: cover;
-  border-radius: 8px;
+.slot:is(:hover, :focus-visible) .art {
+  transform: rotate(-6deg) scale(1.08);
 }
-/* Fish you haven't caught yet stay in the shade */
-.page:not(.got) {
-  background: #eef9ff;
-  color: var(--soft);
+.slot:active .art {
+  transform: scale(0.88);
 }
-.page:not(.got) .art {
-  filter: grayscale(1) brightness(1.15) contrast(0.7);
+/* Faded like an old print until you catch it, then it's coloured in */
+.slot:not(.got) .art {
+  filter: saturate(0.5) brightness(1.12);
   opacity: 0.5;
 }
-.page.got {
-  background: var(--note);
-  box-shadow: 0 4px 0 #f0cd62;
+.slot.got .art {
+  filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 2px 1px #4a382938);
+}
+.slot.got,
+.slot.got:is(:hover, :active):not(:disabled) {
+  background: radial-gradient(closest-side at 50% 37px, #ffe27a 0 62%, #ffe27a00 100%);
+  color: var(--ink);
   font-weight: 600;
 }
-.page i {
+.slot i {
   position: absolute;
-  top: 4px;
-  right: 4px;
-  padding: 1px 7px;
-  border-radius: 8px;
-  background: var(--sea);
+  top: 2px;
+  right: 2px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--coral);
   color: #fff;
   font-style: normal;
   font-size: 0.76rem;
+  rotate: 6deg;
+}
+
+/* One fish */
+.fishpage {
+  display: grid;
+  gap: 10px;
+}
+.tank {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 210px;
+  overflow: hidden;
+  border: 6px solid #fffaf0;
+  border-radius: 22px;
+  background:
+    url(../art/grain.webp), radial-gradient(60px 20px at 18% 100%, #e9cf8f 98%, #0000),
+    radial-gradient(90px 26px at 74% 100%, #f3dfa4 98%, #0000), linear-gradient(#b9ecec, #6fcad2 70%, #57b4c4);
 }
 .bigart {
-  justify-self: center;
-  width: min(300px, 80%);
-  height: 200px;
+  width: min(270px, 84%);
+  height: auto;
+}
+.seal {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  padding: 5px 12px;
+  border: 3px solid var(--coral);
+  border-radius: 12px;
+  background: #fffaf0d9;
+  color: #b53d26;
+  rotate: -9deg;
+}
+.latin {
+  margin-top: -8px;
+  font-style: italic;
+}
+.fishpage dl {
+  display: grid;
+  gap: 0;
+  margin: 0;
+}
+.fishpage dt {
+  color: var(--soft);
+  font-size: 0.86rem;
+}
+.fishpage dd {
+  margin: 0 0 7px;
+  padding-bottom: 7px;
+  border-bottom: 2px dotted var(--line);
+}
+.polaroids {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  padding: 8px 0;
+}
+.polaroids figure {
+  flex: 0 1 150px;
+  margin: 0;
+  padding: 7px 7px 4px;
+  background: #fffdf6;
+  box-shadow: 0 3px 8px #4a382938;
+  text-align: center;
+  font-size: 0.86rem;
+  rotate: -3deg;
+}
+.polaroids figure:nth-child(even) {
+  rotate: 3deg;
+}
+.polaroids img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  background: var(--tint);
+}
+.gotname {
+  display: grid;
+  justify-items: center;
+  font-size: 1.15rem;
+}
+.gotname .art {
+  width: 130px;
+  height: 94px;
+}
+
+/* Passport */
+.passport header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: -18px -18px 4px;
+  padding: 18px;
+  border-radius: 20px 20px 0 0;
+  background: repeating-linear-gradient(135deg, #ffffff24 0 12px, #0000 12px 24px) #a9dccb;
+}
+.passport .face {
+  flex: none;
+  width: 84px;
+  height: 84px;
+  border: 5px solid #fffaf0;
+  border-radius: 50%;
+  background: #8edaff url(../art/jetty-phone.webp) 49% 36% / 330px auto;
+}
+.passport small {
+  color: #33544a;
+  font-weight: 600;
+}
+.passport h2 {
+  font-size: 1.5rem;
+  overflow-wrap: anywhere;
 }
 .card :is(ol.log, ol.ranks) {
   display: grid;
@@ -93,7 +335,7 @@
   gap: 12px;
   align-items: center;
   padding: 9px 4px;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 2px dotted var(--line);
 }
 .ranks li > b {
   overflow-wrap: anywhere;
@@ -125,8 +367,6 @@
   gap: 14px;
 }
 #snapbox {
-  clear: both;
-  padding-top: 10px;
 }
 .mainshot {
   width: 100%;
@@ -334,6 +574,43 @@
     100% {
       opacity: 0;
       transform: translate(var(--x), var(--y));
+    }
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sheet.next {
+    animation: turn-next 0.42s cubic-bezier(0.3, 0.7, 0.3, 1);
+  }
+  .sheet.back {
+    animation: turn-back 0.42s cubic-bezier(0.3, 0.7, 0.3, 1);
+  }
+  @keyframes turn-next {
+    from {
+      transform: rotateY(-82deg);
+      filter: brightness(0.75);
+    }
+  }
+  @keyframes turn-back {
+    from {
+      transform: rotateY(38deg) translateX(30px);
+      opacity: 0.2;
+    }
+  }
+  .tank .art {
+    animation: swim 3.4s ease-in-out infinite;
+  }
+  @keyframes swim {
+    50% {
+      transform: translate(7px, -8px) rotate(-3deg);
+    }
+  }
+  .seal {
+    animation: stamped 0.35s cubic-bezier(0.3, 1.6, 0.5, 1) 0.25s both;
+  }
+  @keyframes stamped {
+    from {
+      transform: scale(2.4);
+      opacity: 0;
     }
   }
 }

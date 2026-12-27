@@ -48,7 +48,7 @@ export function fishPicker(d) {
             pick(f);
           },
         },
-        f.sci ? art(session.bySci.get(f.sci)?.shape) : null,
+        f.sci ? art(session.bySci.get(f.sci)) : null,
         el('span', { textContent: f.name }),
       );
       b.dataset.name = f.name;

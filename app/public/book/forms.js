@@ -1,7 +1,8 @@
 // Saving a catch, changing one, starting a book and opening one with its code.
 import { landed } from '../brand.js';
 import { $, el } from '../ui/dom.js';
-import { shot } from './art.js';
+import { play } from '../ui/sound.js';
+import { art, shot } from './art.js';
 import { facts, fields, fishPicker } from './fields.js';
 import { api, code, keep, load, session } from './session.js';
 import { gallery } from './pages.js';
@@ -18,6 +19,7 @@ export function form(d) {
     e.preventDefault();
     if (!d.fish) {
       err.textContent = 'Pick a fish, or choose Not sure.';
+      play('no');
       return;
     }
     save.disabled = true;
@@ -129,13 +131,19 @@ export const codeCard = () =>
     }),
   );
 export function saved(d, fresh, isNew) {
+  play(isNew ? 'fanfare' : 'saved');
   $('#snapbox').replaceChildren(
     el(
       'div',
       { className: 'done' },
       landed(el('img', { className: 'stamp', src: d.url, alt: '' })),
       el('h2', { textContent: isNew ? 'New in your book!' : 'Saved!' }),
-      el('p', { textContent: d.fish.name }),
+      el(
+        'p',
+        { className: 'gotname' },
+        art(session.bySci.get(d.fish.sci)),
+        el('b', { textContent: d.fish.name }),
+      ),
       fresh ? codeCard() : null,
       el('button', {
         className: 'primary',

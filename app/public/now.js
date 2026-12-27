@@ -25,10 +25,10 @@ const when = (t, now) => {
 function fish(x, y, tilt) {
   const picture = {
       href: 'art/fishy.webp',
-      x: -25,
-      y: -17,
-      width: 50,
-      height: 34,
+      x: -13,
+      y: -9,
+      width: 26,
+      height: 17.7,
     },
     g = svg('g', { class: 'fish' }, svg('image', picture)),
     out = svg('g', { transform: `translate(${x} ${y}) rotate(${tilt})`, class: 'rider' }, g);
@@ -123,7 +123,7 @@ function wave(spot, now, series, day = null) {
       svg('line', { x1: X(now), x2: X(now), y1: 14, y2: floor, class: 'nowline' }),
       text(Math.max(14, X(now)), HT - 6, 'Now', 'axis strong'),
     );
-  if (day == null) g.append(fish(Math.max(20, X(now)), Y(n.h) - 3, Math.max(-28, Math.min(28, -rise * 26))));
+  if (day == null) g.append(fish(Math.max(14, X(now)), Y(n.h) - 1, Math.max(-28, Math.min(28, -rise * 26))));
   const line = svg('line', { y1: 14, y2: floor, class: 'touch', visibility: 'hidden' }),
     tip = el('p', { className: 'tip', hidden: true });
   g.append(line);
@@ -181,10 +181,10 @@ function drawPlan(box, s, { state, series, now, day, part, more, back }) {
       { className: 'pills' },
       ...(o
         ? [
-            el('li', { textContent: o.rain >= 1 ? 'Rain forecast then' : 'Little or no rain forecast then' }),
-            el('li', { textContent: `Wind up to ${Math.round(o.wind)} km/h forecast` }),
+            note('drop', o.rain >= 1 ? 'Rain forecast then' : 'Little or no rain forecast then'),
+            note('wind', `Wind up to ${Math.round(o.wind)} km/h forecast`),
           ]
-        : [el('li', { className: 'dim', textContent: 'Too early for a weather forecast' })]),
+        : [note('cloud', 'Too early for a weather forecast', 'dim')]),
     ),
     el('p', { className: 'then', textContent: 'Check again on the day for lightning, wind and rain.' }),
     el(
@@ -195,13 +195,44 @@ function drawPlan(box, s, { state, series, now, day, part, more, back }) {
     ),
   );
 }
+// What a spot is like right now
+function check(s, { state, series, now, lightning }) {
+  const old = !state.now || now - state.now > 20 * MIN,
+    near = (!old && state.near?.[s.id]) || {};
+  return {
+    near,
+    v: verdict(s, now, series, { lightning, wind: near.wind ?? null, forecast: near.forecast ?? null }),
+  };
+}
+// One short line for the list of spots
+export function glance(s, about) {
+  if (!about.series) return { text: '', tone: '' };
+  const { v } = check(s, about);
+  if (v.level === 'stop' || v.level === 'wait') return { text: `${v.why}, so not now`, tone: 'bad' };
+  if (v.level === 'go') return { text: `Good time now, until ${near15(v.current.end)}`, tone: 'go' };
+  if (v.level === 'unsure')
+    return { text: `Good tide until ${near15(v.current.end)}, check the sky`, tone: '' };
+  if (v.level === 'later') return { text: `Next window ${span(v.next)}`, tone: '' };
+  return { text: v.level === 'none' ? 'No proven best time yet' : 'No tide data', tone: '' };
+}
+// Small round pictures for the weather notes
+const ICONS = {
+  bolt: 'M13 3L6 13h5l-1 8 8-11h-5z',
+  wind: 'M3 9h11a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 17h7',
+  drop: 'M12 3q7 8 7 12a7 7 0 0 1-14 0q0-4 7-12z',
+  cloud: 'M7 18a4 4 0 0 1 0-8 5.5 5.5 0 0 1 10.5 1A3.5 3.5 0 0 1 17 18z',
+};
+const note = (icon, text, cls = '') =>
+  el(
+    'li',
+    { className: `${icon} ${cls}` },
+    svg('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' }, svg('path', { d: ICONS[icon] })),
+    el('span', { textContent: text }),
+  );
 export function drawNow(box, id, { state, series, now, lightning, more, day = null, part = null, back }) {
   const s = SPOTS.find((x) => x.id === id);
   if (day != null) return drawPlan(box, s, { state, series, now, day, part, more, back });
-  const old = !state.now || now - state.now > 20 * MIN,
-    n = (!old && state.near?.[id]) || {},
-    live = { lightning, wind: n.wind ?? null, forecast: n.forecast ?? null },
-    v = verdict(s, now, series, live),
+  const { near: n, v } = check(s, { state, series, now, lightning }),
     then = v.current ? v.next : windows(s, now, now + 2 * 864e5, series).filter((w) => w.start > now)[1];
   const bad = v.level === 'stop' || v.level === 'wait',
     main = v.current ?? v.next,
@@ -228,12 +259,11 @@ export function drawNow(box, id, { state, series, now, lightning, more, day = nu
           : v.level === 'none'
             ? "We can't test high tide here yet. This is just the tide."
             : null;
-  const pill = (text, cls = '') => el('li', { className: cls, textContent: text }),
-    L = {
-      danger: ['Lightning nearby', 'bad'],
-      unknown: ['Lightning: no reading', 'dim'],
-      clear: ['No lightning nearby', ''],
-    }[lightning];
+  const L = {
+    danger: ['Lightning nearby', 'bad'],
+    unknown: ['Lightning: no reading', 'dim'],
+    clear: ['No lightning nearby', ''],
+  }[lightning];
   const c = state.recent?.[id] ?? [],
     cap = (x) => x[0].toUpperCase() + x.slice(1),
     k = state.check;
@@ -251,22 +281,25 @@ export function drawNow(box, id, { state, series, now, lightning, more, day = nu
     el(
       'ul',
       { className: 'pills' },
-      pill(...L),
-      pill(
+      note('bolt', ...L),
+      note(
+        'wind',
         n.wind == null ? 'Wind: no reading' : `Wind ${Math.round(n.wind)} km/h`,
         n.wind == null ? 'dim' : v.why?.includes('wind') ? 'bad' : '',
       ),
-      pill(
+      note(
+        'drop',
         n.rain == null ? 'Rain: no reading' : n.rain > 0 ? 'Raining now' : 'Dry now',
         n.rain == null ? 'dim' : '',
       ),
       n.forecast
-        ? pill(
+        ? note(
+            'cloud',
             `${cap(n.forecast.replace(/\s*\((?:Day|Night)\)/, '').toLowerCase())} forecast until ${clock(n.forecastEnd)}`,
             /thunder/i.test(n.forecast) ? 'bad' : '',
           )
         : null,
-      n.rain24 >= HEAVY_RAIN ? pill('Heavy rain earlier, water may be murky', 'note') : null,
+      n.rain24 >= HEAVY_RAIN ? note('drop', 'Heavy rain earlier, water may be murky', 'note') : null,
     ),
     el(
       'section',

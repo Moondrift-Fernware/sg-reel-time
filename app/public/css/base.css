@@ -1,4 +1,4 @@
-/* Colours, type and the pieces every page shares. The palette is the sky, sea, straw hat and fish in the jetty picture. */
+/* Colours, type and the pieces every page shares. Worn paper, seaside teal, straw-hat yellow and coral. */
 @font-face {
   font-family: Fredoka;
   src: url(../fonts/fredoka.woff2) format('woff2');
@@ -7,22 +7,23 @@
 }
 :root {
   color-scheme: only light;
-  --paper: #d2f0ff;
-  --card: #fffef8;
-  --tint: #e2f5ff;
-  --line: #bfe4f7;
-  --ink: #46331f;
-  --soft: #6d5a45;
-  --sea: #0b76b8;
-  --sea-light: #4dbdf0;
-  --coral: #f2593c;
-  --sun: #ffd84d;
-  --leaf: #b5ec9b;
+  --paper: #b5e2d5;
+  --card: #fcf6e2;
+  --tint: #f0e6c8;
+  --line: #dfd2ab;
+  --ink: #4a3829;
+  --soft: #6e5943;
+  --sea: #11807a;
+  --sea-light: #56b9dd;
+  --water: #2f8fc4;
+  --coral: #e9654b;
+  --sun: #f8d158;
+  --leaf: #b4dd87;
   --danger: #b3261e;
   --danger-bg: #ffe1da;
-  --note: #ffefb0;
-  --edge: #0a5688;
-  --drop: #9bd6f2;
+  --note: #fbe8a6;
+  --edge: #0b5b57;
+  --drop: #d3c293;
   --better: var(--sea);
   --worse: #d9702a;
   --display: Fredoka, ui-rounded, system-ui, sans-serif;
@@ -111,7 +112,7 @@ button:active:not(:disabled) {
   box-shadow: 0 1px 0 var(--drop);
 }
 button:hover:not(:disabled) {
-  background: #d2eefd;
+  background: #e9dcb6;
 }
 button:disabled {
   box-shadow: none;
@@ -119,12 +120,12 @@ button:disabled {
   cursor: default;
 }
 button.primary {
-  background: var(--sea);
+  background: repeating-linear-gradient(135deg, #ffffff17 0 9px, #0000 9px 18px) var(--sea);
   color: #fff;
   box-shadow: 0 4px 0 var(--edge);
 }
 button.primary:hover:not(:disabled) {
-  background: #0a69a4;
+  background-color: #0e716c;
 }
 button.linkish {
   box-shadow: none;
@@ -171,9 +172,9 @@ legend {
 progress {
   appearance: none;
   width: 100%;
-  height: 10px;
+  height: 14px;
   border: 0;
-  border-radius: 5px;
+  border-radius: 7px;
   overflow: hidden;
   background: var(--tint);
 }
@@ -234,8 +235,20 @@ dialog {
   color: var(--ink);
 }
 dialog::backdrop {
-  background: #083a5cb3;
+  background: #17423fb8;
+}
+/* Close stays in the corner while the sheet scrolls, and takes no room of its own */
+dialog form[method='dialog'] {
+  position: sticky;
+  z-index: 3;
+  top: 0;
+  height: 0;
+  text-align: right;
 }
 .x {
-  float: right;
+  border-radius: 999px;
+}
+:is(#snapbox, #snapbox > form, #pickbox, #detail) > h2:first-child {
+  min-height: 44px;
+  padding: 8px 96px 0 0;
 }
