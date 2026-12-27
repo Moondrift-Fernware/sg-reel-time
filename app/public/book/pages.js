@@ -1,7 +1,8 @@
 // The Book, Leaders and Me pages.
 import { $, el } from '../ui/dom.js';
 import { play } from '../ui/sound.js';
-import { art, shot, urls } from './art.js';
+import { album } from '../forecast/numbers.js';
+import { art, photoOf, shot, urls } from './art.js';
 import { codeCard, editCatch, openBook } from './forms.js';
 import { api, keep, session } from './session.js';
 import { nice, place } from './words.js';
@@ -103,7 +104,8 @@ function fillJournal(box, chapters, first, mine) {
     count = leaves.length - 2,
     slot = (f) => {
       const c = first.get(f.sci),
-        n = c ? mine.filter((x) => x.sci === f.sci).length : 0;
+        shots = c ? album(mine, f.sci) : [],
+        n = shots.length;
       return el(
         'button',
         {
@@ -112,7 +114,7 @@ function fillJournal(box, chapters, first, mine) {
           ariaLabel: `${f.name}, ${c ? 'caught' : 'not caught yet'}`,
           onclick: () => fishInfo(f, c),
         },
-        art(f),
+        c ? photoOf(shots[0], f) : art(f),
         el('span', { textContent: f.name }),
         n > 1 ? el('i', { textContent: `x${n}` }) : null,
       );
@@ -298,19 +300,14 @@ export function fishInfo(f, c) {
     }[f.book],
     row = (name, text, cls = '') =>
       text ? [el('dt', { textContent: name }), el('dd', { className: cls, textContent: text })] : [],
-    photos = (session.me?.catches ?? []).filter((x) => x.sci === f.sci).slice(0, 3);
+    photos = album(session.me?.catches ?? [], f.sci);
   session.draft = null;
   $('#snapbox').replaceChildren(
     el(
       'article',
       { className: `fishpage${c ? ' got' : ''}` },
-      el(
-        'div',
-        { className: 'tank' },
-        art(f, 'bigart'),
-        c ? el('b', { className: 'seal', textContent: 'Caught' }) : null,
-      ),
-      el('h2', { textContent: f.name }),
+      photos.length ? gallerySwipe(photos, f) : el('div', { className: 'tank' }, art(f, 'bigart')),
+      el('div', { className: 'named' }, el('h2', { textContent: f.name }), photos.length ? art(f) : null),
       el('p', { className: 'soft latin', textContent: f.sci }),
       el(
         'dl',
@@ -323,18 +320,57 @@ export function fishInfo(f, c) {
           c ? `${nice(c.date)}${place(c.spot) ? ` at ${place(c.spot)}` : ''}` : 'Not in your book yet',
         ),
       ),
-      photos.length
-        ? el(
-            'div',
-            { className: 'polaroids' },
-            ...photos.map((x) =>
-              el('figure', {}, shot(x, `Your ${f.name}`), el('figcaption', { textContent: nice(x.date) })),
-            ),
-          )
-        : null,
     ),
   );
   $('#snap').showModal();
+}
+// All your photos of one kind of fish, one at a time. Swipe, or use the arrows.
+function gallerySwipe(photos, f) {
+  const n = photos.length,
+    count = el('b', { className: 'count', role: 'status' }),
+    facts = el('p', { className: 'shotfacts' }),
+    edit = el('button', { type: 'button', className: 'linkish', textContent: 'Edit this catch' }),
+    strip = el(
+      'div',
+      { className: 'shots', tabIndex: n > 1 ? 0 : -1, ariaLabel: `Your photos of ${f.name}`, role: 'group' },
+      ...photos.map((c, i) => shot(c, `Your ${f.name}, photo ${i + 1} of ${n}`)),
+    ),
+    at = () => Math.max(0, Math.min(n - 1, Math.round(strip.scrollLeft / (strip.clientWidth || 1)))),
+    calm = matchMedia('(prefers-reduced-motion: reduce)').matches,
+    go = (d) =>
+      strip.scrollTo({ left: (at() + d) * strip.clientWidth, behavior: calm ? 'instant' : 'smooth' }),
+    arrow = (d, label, sign) =>
+      el('button', {
+        type: 'button',
+        className: `side ${d < 0 ? 'l' : 'r'}`,
+        ariaLabel: label,
+        textContent: sign,
+        onclick: () => go(d),
+      }),
+    [prev, next] = [arrow(-1, 'Newer photo', '\u2039'), arrow(1, 'Older photo', '\u203a')];
+  let shown = -1;
+  const tell = () => {
+    const i = at(),
+      c = photos[i];
+    if (i === shown) return;
+    shown = i;
+    count.textContent = `${i + 1} of ${n}`;
+    facts.textContent = [nice(c.date), c.time, place(c.spot), c.length && `${c.length} cm`, c.bait]
+      .filter(Boolean)
+      .join(', ');
+    edit.onclick = () => editCatch(c);
+    prev.disabled = i === 0;
+    next.disabled = i === n - 1;
+  };
+  strip.onscroll = tell;
+  tell();
+  return el(
+    'div',
+    { className: 'album' },
+    el('div', { className: 'frame' }, strip, ...(n > 1 ? [prev, next, count] : [])),
+    facts,
+    el('div', { className: 'two' }, snapButton('Add a photo'), edit),
+  );
 }
 let span = 'month';
 export async function drawTop() {

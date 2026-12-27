@@ -369,6 +369,10 @@
   touch-action: pan-y;
 }
 .wave text {
+  paint-order: stroke;
+  stroke: #fdf6e3cc;
+  stroke-width: 3px;
+  stroke-linejoin: round;
   font-size: 12px;
   fill: var(--soft);
 }
@@ -416,6 +420,26 @@
   padding: 4px 20px 0;
   font-size: 0.9rem;
   color: var(--soft);
+}
+.wave .tip {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1px;
+  min-height: 100px;
+  font-variant-numeric: tabular-nums;
+}
+.wave .tip b {
+  color: var(--ink);
+}
+.pills small {
+  display: block;
+  color: var(--soft);
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+.sources {
+  color: var(--soft);
+  font-size: 0.82rem;
 }
 .wave .rider {
   cursor: pointer;

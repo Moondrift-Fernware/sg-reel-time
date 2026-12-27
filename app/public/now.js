@@ -3,6 +3,7 @@ import { SPOTS } from './config.js';
 import { windows, verdict, ageOf, roundTime, HEAVY_RAIN, dayPlan, pickOf, fits, outlook } from './today.js';
 import { el, svg } from './ui/dom.js';
 import { MIN, HOUR, fmt, clock } from './ui/time.js';
+import { flow, height, hoursIn, nearestStrike, pace } from './forecast/numbers.js';
 
 const dayNo = (t) => Math.floor((t + 8 * HOUR) / 864e5);
 const near15 = (t) => clock(roundTime(t)),
@@ -40,12 +41,13 @@ function fish(x, y, tilt) {
   g.onanimationend = () => g.classList.remove('jump');
   return out;
 }
-function wave(spot, now, series, day = null) {
+function wave(spot, now, series, day = null, hours = null) {
   const W = 360,
-    HT = 176,
     a = day ?? (Math.floor((now - HOUR) / (HOUR / 2)) * HOUR) / 2,
     b = a + (day == null ? 25 : 24) * HOUR,
     X = (t) => ((t - a) / (b - a)) * W,
+    sky = hoursIn(hours, a, b), // hourly wind and rain, when there is a forecast for this day
+    HT = 176,
     pts = [];
   for (let t = a; t <= b; t += HOUR / 4) {
     const h = series.at(spot.tide, t);
@@ -54,7 +56,7 @@ function wave(spot, now, series, day = null) {
   if (pts.length < 90) return null;
   const hi = Math.max(...pts.map((p) => p.h)),
     lo = Math.min(...pts.map((p) => p.h)),
-    Y = (h) => 46 + ((hi - h) / (hi - lo)) * 84,
+    Y = (h) => 52 + ((hi - h) / (hi - lo)) * 68,
     floor = 152,
     path = (l) => l.map((p, i) => `${i ? 'L' : 'M'}${X(p.t).toFixed(1)} ${Y(p.h).toFixed(1)}`).join('');
   const area = (l) => `${path(l)}L${X(l.at(-1).t).toFixed(1)} ${floor}L${X(l[0].t).toFixed(1)} ${floor}Z`,
@@ -104,18 +106,28 @@ function wave(spot, now, series, day = null) {
   for (const t of series.tideTurns(spot.tide, a, b)) {
     const x = X(t.t);
     if (x < 22 || x > W - 6) continue;
+    const tx = Math.max(44, Math.min(W - 44, x)),
+      ty = t.kind === 'high' ? Y(t.h) - 22 : Math.min(floor - 18, Y(t.h) + 15);
     g.append(
+      text(tx, ty, `${t.kind === 'high' ? 'High' : 'Low'} ${near15(t.t)}`, t.kind),
       text(
-        Math.max(44, Math.min(W - 44, x)),
-        t.kind === 'high' ? Y(t.h) - 9 : Math.min(floor - 5, Y(t.h) + 15),
-        `${t.kind === 'high' ? 'High' : 'Low'} ${near15(t.t)}`,
+        tx,
+        ty + 13,
+        `${Math.abs(t.h) < 0.05 ? '' : t.h > 0 ? '+' : '\u2212'}${Math.abs(t.h).toFixed(1)} m`,
         t.kind,
       ),
     );
   }
   for (let t = Math.ceil((a + 8 * HOUR) / (6 * HOUR)) * 6 * HOUR - 8 * HOUR; t < b; t += 6 * HOUR)
     if (X(t) > 14 && X(t) < W - 14 && (day != null || Math.abs(X(t) - X(now)) > 40))
-      g.append(text(X(t), HT - 6, clock(t).replace('12am', 'midnight').replace('12pm', 'noon'), 'axis'));
+      g.append(
+        text(
+          Math.min(W - 28, X(t)),
+          HT - 6,
+          clock(t).replace('12am', 'midnight').replace('12pm', 'noon'),
+          'axis',
+        ),
+      );
   const n = at(now),
     rise = at(now + HOUR / 2).h - at(now - HOUR / 2).h;
   if (day == null)
@@ -125,20 +137,49 @@ function wave(spot, now, series, day = null) {
     );
   if (day == null) g.append(fish(Math.max(14, X(now)), Y(n.h) - 1, Math.max(-28, Math.min(28, -rise * 26))));
   const line = svg('line', { y1: 14, y2: floor, class: 'touch', visibility: 'hidden' }),
-    tip = el('p', { className: 'tip', hidden: true });
+    read = (t) => {
+      const h = sky.find((x) => t >= x.t && t < x.t + HOUR),
+        moving = spot.current ? flow(series.at(spot.current, t)) : null;
+      return [
+        `Tide ${height(series.at(spot.tide, t))?.toLowerCase() ?? 'unknown'}, ${pace(series.rate(spot.tide, t))?.toLowerCase() ?? 'no pace'}`,
+        moving && `Current ${moving === 'Almost still' ? 'almost still' : `about ${moving}`}`,
+        h && `Forecast: wind ${Math.round(h.wind)} km/h, rain ${h.rain.toFixed(1)} mm`,
+        W2.some((w) => t >= w.start && t < w.end) && 'In a best window',
+      ].filter(Boolean);
+    },
+    tip = el('div', { className: 'tip' }),
+    tell = (label, t) =>
+      tip.replaceChildren(
+        el('b', { textContent: label }),
+        ...read(t).map((x) => el('span', { textContent: x })),
+      );
+  if (day == null) tell('Now', now);
+  else {
+    const high = pickOf(dayPlan(spot, day, series), day)?.high ?? day + 12 * HOUR;
+    tell(near15(high), high);
+  }
   g.append(line);
   g.onpointermove = g.onpointerdown = (e) => {
     const r = g.getBoundingClientRect(),
-      t = Math.max(a, Math.min(b, a + ((e.clientX - r.left) / r.width) * (b - a))),
-      rate = series.rate(spot.tide, t);
+      t = Math.max(a, Math.min(b, a + ((e.clientX - r.left) / r.width) * (b - a)));
     line.setAttribute('x1', X(t));
     line.setAttribute('x2', X(t));
     line.setAttribute('visibility', 'visible');
-    tip.hidden = false;
-    tip.textContent = `${near15(t)}: tide ${Math.abs(rate ?? 0) < 0.06 ? 'turning' : rate > 0 ? 'rising' : 'falling'}${W2.some((w) => t >= w.start && t < w.end) ? ', in a best window' : ''}`;
+    tell(near15(t), t);
   };
   return el('div', { className: 'wave' }, g, tip);
 }
+// Which numbers are live, and which are worked out
+const sources = (near, state) =>
+  [
+    'Heights are compared with average sea level. Tide and current are worked out from past records, not measured live.',
+    near?.windAt || near?.rainAt
+      ? `Live wind, rain and lightning: NEA, read at ${clock(near.windAt ?? near.rainAt)}.`
+      : near && 'Live wind and rain come from NEA, but there is no reading right now.',
+    state.weather.hourlyAt && `Hourly wind and rain: Open-Meteo forecast, ${clock(state.weather.hourlyAt)}.`,
+  ]
+    .filter(Boolean)
+    .join(' ');
 const HEAD = {
   go: 'Good time now',
   unsure: 'Good tide now',
@@ -175,7 +216,7 @@ function drawPlan(box, s, { state, series, now, day, part, more, back }) {
         : null,
     ),
     s.heads ? el('p', { className: 'then', textContent: s.heads }) : '',
-    wave(s, now, series, day) ?? '',
+    wave(s, now, series, day, state.weather.spots[s.id]) ?? '',
     el(
       'ul',
       { className: 'pills' },
@@ -186,6 +227,7 @@ function drawPlan(box, s, { state, series, now, day, part, more, back }) {
           ]
         : [note('cloud', 'Too early for a weather forecast', 'dim')]),
     ),
+    el('p', { className: 'sources', textContent: sources(null, state) }),
     el('p', { className: 'then', textContent: 'Check again on the day for lightning, wind and rain.' }),
     el(
       'div',
@@ -222,12 +264,12 @@ const ICONS = {
   drop: 'M12 3q7 8 7 12a7 7 0 0 1-14 0q0-4 7-12z',
   cloud: 'M7 18a4 4 0 0 1 0-8 5.5 5.5 0 0 1 10.5 1A3.5 3.5 0 0 1 17 18z',
 };
-const note = (icon, text, cls = '') =>
+const note = (icon, text, cls = '', more = '') =>
   el(
     'li',
     { className: `${icon} ${cls}` },
     svg('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' }, svg('path', { d: ICONS[icon] })),
-    el('span', { textContent: text }),
+    el('span', { textContent: text }, more ? el('small', { textContent: more }) : null),
   );
 export function drawNow(box, id, { state, series, now, lightning, more, day = null, part = null, back }) {
   const s = SPOTS.find((x) => x.id === id);
@@ -267,6 +309,9 @@ export function drawNow(box, id, { state, series, now, lightning, more, day = nu
   const c = state.recent?.[id] ?? [],
     cap = (x) => x[0].toUpperCase() + x.slice(1),
     k = state.check;
+  const strike = nearestStrike(s, state.weather.lightning, now),
+    from = (name, far) =>
+      name ? `${/^S\d+$/.test(name) ? 'Station' : 'At'} ${name}, ${far.toFixed(1)} km away` : '';
   const openWhy = box.querySelector('.why2')?.open;
   box.replaceChildren(
     el(
@@ -277,20 +322,32 @@ export function drawNow(box, id, { state, series, now, lightning, more, day = nu
       sub ? el('p', { className: 'sub', textContent: sub }) : null,
     ),
     s.heads ? el('p', { className: 'then', textContent: s.heads }) : '',
-    wave(s, now, series) ?? '',
+    wave(s, now, series, null, state.weather.spots[id]) ?? '',
     el(
       'ul',
       { className: 'pills' },
-      note('bolt', ...L),
+      note(
+        'bolt',
+        ...L,
+        lightning === 'unknown'
+          ? ''
+          : strike == null
+            ? 'None in the last 30 min'
+            : `Nearest ${Math.round(strike)} km away`,
+      ),
       note(
         'wind',
-        n.wind == null ? 'Wind: no reading' : `Wind ${Math.round(n.wind)} km/h`,
+        n.wind == null ? 'Wind: no reading' : `Wind ${Math.round(n.wind)} km/h now`,
         n.wind == null ? 'dim' : v.why?.includes('wind') ? 'bad' : '',
+        from(n.windName, n.windKm),
       ),
       note(
         'drop',
         n.rain == null ? 'Rain: no reading' : n.rain > 0 ? 'Raining now' : 'Dry now',
         n.rain == null ? 'dim' : '',
+        n.rain == null
+          ? ''
+          : `${n.rain.toFixed(1)} mm in 5 min${n.rain24 == null ? '' : `, ${n.rain24.toFixed(1)} mm in 24 hours`}`,
       ),
       n.forecast
         ? note(
@@ -301,6 +358,7 @@ export function drawNow(box, id, { state, series, now, lightning, more, day = nu
         : null,
       n.rain24 >= HEAVY_RAIN ? note('drop', 'Heavy rain earlier, water may be murky', 'note') : null,
     ),
+    el('p', { className: 'sources', textContent: sources(n, state) }),
     el(
       'section',
       { className: 'recent' },

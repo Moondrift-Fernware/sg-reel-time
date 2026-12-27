@@ -24,6 +24,25 @@ export async function picture(id) {
   urls.set(id, p);
   return p;
 }
+/** The drawing of a fish until your own photo of it arrives, then the photo. Only loads once its page is open. */
+export function photoOf(c, fish) {
+  const box = el('span', { className: 'photo' }, art(fish)),
+    watch = new IntersectionObserver((seen) => {
+      if (!seen.some((s) => s.isIntersecting)) return;
+      watch.disconnect();
+      picture(c.id).then((src) => {
+        if (!src) return; // the drawing stays
+        const i = el('img', { alt: '', draggable: false });
+        i.onload = () => {
+          box.classList.add('real');
+          box.replaceChildren(i);
+        };
+        i.src = src;
+      });
+    });
+  watch.observe(box);
+  return box;
+}
 export const shot = (c, alt = '') => {
   const i = el('img', { alt, loading: 'lazy' });
   picture(c.id).then((u) => {

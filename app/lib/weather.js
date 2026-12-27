@@ -164,7 +164,12 @@ export function makeWeather(get = getJson, pause = 0) {
           {
             wind: w?.value ?? null,
             windKm: w?.km ?? null,
+            windName: w?.name ?? null,
+            windAt: w ? live.wind.at : null,
             rain: r?.value ?? null,
+            rainKm: r?.km ?? null,
+            rainName: r?.name ?? null,
+            rainAt: r ? live.rain.at : null,
             rain24: v.length >= 260 ? v.reduce((a, b) => a + b, 0) : null,
             forecast: ok ? (f.areas[p.area] ?? null) : null,
             forecastEnd: ok ? f.end : null,

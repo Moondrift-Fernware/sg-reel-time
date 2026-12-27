@@ -333,6 +333,30 @@
   color: var(--ink);
   font-weight: 600;
 }
+/* your photo, stuck in like a print */
+.slot .photo {
+  display: grid;
+  place-items: center;
+}
+.slot .photo.real {
+  width: 78px;
+  max-width: 100%;
+  height: 62px;
+  padding: 3px 3px 5px;
+  background: #fffdf6;
+  box-shadow: 0 2px 5px #4a382952;
+  rotate: -2deg;
+}
+.slot:nth-child(even) .photo.real {
+  rotate: 2deg;
+}
+.slot .photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: cover;
+}
 .slot i {
   position: absolute;
   top: 2px;
@@ -396,31 +420,76 @@
   padding-bottom: 7px;
   border-bottom: 2px dotted var(--line);
 }
-.polaroids {
-  display: flex;
-  justify-content: center;
-  gap: 10px;
-  padding: 8px 0;
-}
-.polaroids figure {
-  flex: 0 1 150px;
-  margin: 0;
-  padding: 7px 7px 4px;
+/* your own photos of it */
+.frame {
+  position: relative;
+  padding: 9px 9px 12px;
   background: #fffdf6;
-  box-shadow: 0 3px 8px #4a382938;
-  text-align: center;
-  font-size: 0.86rem;
-  rotate: -3deg;
+  box-shadow: 0 4px 14px #4a382938;
 }
-.polaroids figure:nth-child(even) {
-  rotate: 3deg;
-}
-.polaroids img {
-  display: block;
-  width: 100%;
-  aspect-ratio: 1;
-  object-fit: cover;
+.shots {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
   background: var(--tint);
+}
+.shots img {
+  flex: 0 0 100%;
+  width: 100%;
+  height: min(74vw, 330px);
+  object-fit: contain;
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+}
+.frame .side {
+  position: absolute;
+  top: calc(50% - 24px);
+  width: 44px;
+  height: 44px;
+  padding: 0 0 5px;
+  border-radius: 50%;
+  background: #fffaf0e6;
+  font-size: 1.6rem;
+  line-height: 1;
+}
+.frame .side:disabled {
+  visibility: hidden;
+}
+.frame .l {
+  left: 14px;
+}
+.frame .r {
+  right: 14px;
+}
+.frame .count {
+  position: absolute;
+  left: 50%;
+  bottom: 20px;
+  translate: -50% 0;
+  padding: 2px 12px;
+  border-radius: 999px;
+  background: #4a3728d9;
+  color: #fff;
+  font-size: 0.86rem;
+}
+.album {
+  display: grid;
+  gap: 10px;
+}
+.shotfacts {
+  text-align: center;
+}
+.named {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.named .art {
+  flex: none;
+  width: 74px;
+  height: 52px;
 }
 .gotname {
   display: grid;
