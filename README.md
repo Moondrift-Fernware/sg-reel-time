@@ -34,7 +34,9 @@ Books and photos live in the Docker volume called `keep`. **Don't run `docker co
 
 Live copy: https://sg-reel-time.vercel.app
 
-From the `app` folder, run `vercel link`, then `vercel deploy --prod`. The forecast works straight away. Saving books, photos and trips needs a [Turso](https://turso.tech) database, because Vercel keeps no files: run `vercel integration add tursocloud`, check that `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` are set, and deploy again. Until then the app refuses to save instead of losing anything.
+Every push to `main` runs the tests and then updates the live copy (`.github/workflows/deploy.yml`). It needs a Vercel token for the project, saved as the `VERCEL_TOKEN` secret in the GitHub repo.
+
+To set up your own copy, run `vercel link` from the `app` folder, then `vercel deploy --prod`. The forecast works straight away. Saving books, photos and trips needs a [Turso](https://turso.tech) database, because Vercel keeps no files: run `vercel integration add tursocloud`, check that `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` are set, and deploy again. Until then the app refuses to save instead of losing anything.
 
 Different from the home version:
 
