@@ -84,6 +84,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const port = Number(process.env.PORT ?? 4180), host = process.env.PHONE ? '0.0.0.0' : '127.0.0.1';
   const records = openRecords(process.env.CATCH_DB ?? path.join(ROOT, 'data', 'catches.db'));
   const book = openBook(process.env.BOOK_DB ?? path.join(ROOT, 'data', 'book.db')), kit = process.env.FISH_KIT ?? path.join(process.env.LOCALAPPDATA ?? '', 'FishFinder'), finder = openFinder({ python: process.env.FISH_PYTHON ?? path.join(kit, 'venv', 'Scripts', 'python.exe'), script: path.join(ROOT, 'fishid', 'worker.py') });
-  createApp({ store, weather, records, book, finder }).listen(port, host, () => console.log(`Fish Finder is on http://localhost:${port}` + (process.env.PHONE ? ' and open to your Wi-Fi' : '')));
+  createApp({ store, weather, records, book, finder }).listen(port, host, () => console.log(`SG Reel-Time is on http://localhost:${port}` + (process.env.PHONE ? ' and open to your Wi-Fi' : '')));
   weather.lightning(Date.now()); weather.nea(Date.now()).then(() => weather.history(Date.now())); setInterval(() => weather.nea(Date.now()), 5 * 60e3); slow(); setInterval(() => weather.lightning(Date.now()), 2 * 60e3); setInterval(slow, 30 * 60e3);
 }

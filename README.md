@@ -1,4 +1,4 @@
-# Fish Finder SG
+# SG Reel-Time
 
 A free hobby app for people who fish in Singapore. No ads, nothing for sale. Not linked to any agency, club or other fishing app.
 
@@ -28,7 +28,7 @@ Books and photos live in the Docker volume called `keep`. **Don't run `docker co
 
 ## Run it on a Windows PC
 
-Install [Node.js](https://nodejs.org) 22.13 or newer, then double-click `Start Fish Finder.bat`.
+Install [Node.js](https://nodejs.org) 22.13 or newer, then double-click `Start SG Reel-Time.bat`.
 
 ## For developers
 
